@@ -13,11 +13,11 @@ import (
 // 全局变量
 // 业务逻辑禁止修改
 var (
-	Version          string
-	Config           *config.Config = new(config.Config) //指针类型, 给与其内存空间
-	Log              *logrus.Logger
-	Tz               *time.Location
-	RedisClient      redis.Service
+	Version     string
+	Config      *config.Config = new(config.Config) //指针类型, 给与其内存空间
+	Log         *logrus.Logger
+	Tz          *time.Location
+	RedisClient redis.Service
 )
 
 type CannedResponsesMap struct {

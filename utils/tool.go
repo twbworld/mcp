@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"gitee.com/taoJie_1/mall-mcp/global"
 )
@@ -183,4 +184,16 @@ func GetTTLWithJitter(baseTTLInSeconds int64) time.Duration {
 	// 添加一个最多为基础TTL 10% 的随机抖动
 	jitter := rand.Int63n(baseTTLInSeconds / 10)
 	return time.Duration(baseTTLInSeconds+jitter) * time.Second
+}
+
+// CamelToSnake 将驼峰式字符串转换为蛇形式字符串
+func CamelToSnake(s string) string {
+	var output []rune
+	for i, r := range s {
+		if i > 0 && unicode.IsUpper(r) {
+			output = append(output, '_')
+		}
+		output = append(output, unicode.ToLower(r))
+	}
+	return string(output)
 }

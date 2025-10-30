@@ -44,11 +44,11 @@ func (i *Initializer) InitLogger() {
 }
 
 func Start(initializer *Initializer, taskManager *task.Manager, startTime time.Time) {
-	initializer.StartSystem(taskManager)
-
 	service.Service.CommonServiceGroup = common.NewServiceGroup()
 	service.Service.UserServiceGroup = user.NewServiceGroup()
 	service.Service.AdminServiceGroup = admin.NewServiceGroup()
+
+	initializer.StartSystem(taskManager)
 
 	initGinServer()
 	//协程启动服务

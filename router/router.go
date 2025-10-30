@@ -22,6 +22,13 @@ func Start(ginServer *gin.Engine) {
 	ginServer.LoadHTMLGlob(global.Config.StaticDir + "/*.html")
 	ginServer.StaticFS("/static", http.Dir(global.Config.StaticDir))
 
+	// 向AI Agent提供所需的能力定义。
+	{
+		ginServer.GET("/openapi.json", controller.Api.UserApiGroup.BaseApi.GetOpenAPI)
+		ginServer.GET("/swagger.json", controller.Api.UserApiGroup.BaseApi.GetOpenAPI)
+		ginServer.GET("/gemini-tools.json", controller.Api.UserApiGroup.BaseApi.GetGemini)
+	}
+
 	// 错误处理路由
 	errorRoutes := []string{"404.html", "40x.html", "50x.html"}
 	for _, route := range errorRoutes {
@@ -43,7 +50,7 @@ func Start(ginServer *gin.Engine) {
 
 	v1 := ginServer.Group("api/v1")
 	{
-		v1.POST("/openapi.json", controller.Api.UserApiGroup.IndexApi.Index)
+		v1.POST("/index", controller.Api.UserApiGroup.IndexApi.Index)
 	}
 
 }

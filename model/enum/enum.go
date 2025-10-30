@@ -12,6 +12,8 @@ type Msg string
 const (
 	DefaultSuccessMsg Msg = `ok`
 	DefaultFailMsg    Msg = `错误`
+
+	ContentTypeJSON = "application/json"
 )
 
 type ResCode int8
