@@ -1,0 +1,51 @@
+debug: false
+#本项目名称
+project_name: "mall-mcp"
+#gin监听的地址
+gin_addr: ":80"
+#访问项目的域名,端口默认80(如webhook所用)
+domain: "https://www.domain.com"
+#放置静态文件的目录
+static_dir: "static"
+# gin日志文件
+gin_log_path: "log/gin.log"
+# 运行日志文件
+run_log_path: "log/run.log"
+# 日志保留天数 (默认为7天, 0表示不清理)
+log_retention_days: 7
+# 时区
+tz: "Asia/Shanghai"
+# 允许跨域的域名
+cors:
+  - "*"
+# 数据库配置
+database:
+  #数据库类型(sqlite3|mysql); 小应用sqlite3, 大应用mysql
+  type: sqlite
+  #sqlite文件路径
+  sqlite_path: "data.db"
+  # mysql地址
+  mysql_host: ""
+  # mysql端口
+  mysql_port: 3306
+  # mysql数据库名
+  mysql_dbname: ""
+  # mysql用户名
+  mysql_username: ""
+  # mysql密码
+  mysql_password: ""
+# Redis配置
+redis:
+  addr: "127.0.0.1:6379"
+  password: ""
+  db: 0
+  # 分布式锁的过期时间(秒)
+  lock_expiry: 30
+# 商城服务配置
+mall:
+  # 基础地址
+  url: "http://127.0.0.1:8080"
+  # 凭证
+  auth: xxx
+  # 超时(秒)
+  timeout: 10
