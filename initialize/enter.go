@@ -7,12 +7,14 @@ import (
 
 	"gitee.com/taoJie_1/mall-mcp/global"
 	"gitee.com/taoJie_1/mall-mcp/task"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/robfig/cron/v3"
 	"golang.org/x/sync/errgroup"
 )
 
 // Initializer 统一管理项目的所有初始化工作
 type Initializer struct {
+	mcpServer      *mcp.Server // MCP服务器实例
 	cron           *cron.Cron
 	logFileClosers []io.Closer
 	reloadLock     sync.Mutex // 用于热重载的锁
@@ -23,7 +25,7 @@ func (i *Initializer) Run() error {
 	eg, _ := errgroup.WithContext(context.Background())
 
 	// 关键任务，失败会终止程序
-	// eg.Go(i.dbStart)
+	// eg.Go(i.dbStart) // 数据库已在此版本中移除，注释掉
 	eg.Go(i.initRedis)
 
 	// 非关键任务，失败只打印日志，不影响启动
@@ -55,10 +57,9 @@ func (i *Initializer) logClose() error {
 	return lastErr
 }
 
-// StartSystem 启动系统级服务，如定时器和数据加载
+// StartSystem 启动系统级服务，如定时器
 func (i *Initializer) StartSystem(taskManager *task.Manager) {
 	if err := i.timerStart(taskManager); err != nil {
 		panic(err)
 	}
-	i.loadData(taskManager)
 }

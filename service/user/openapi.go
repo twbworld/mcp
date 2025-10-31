@@ -54,13 +54,13 @@ func (s *openapiService) InitSpecs() {
 				Post: &common.OpenAPIOperation{
 					Tags:        []string{"Order"},
 					Summary:     "查询订单详情",
-					Description: "根据订单号查询单个订单的详细信息，包括订单状态、商品列表、收货人信息等。",
+					Description: "根据订单号查询单个订单的详细信息。此接口采用流式响应（Newline Delimited JSON），会分块返回订单基本信息、物流信息等。",
 					OperationID: "queryOrder",
 					RequestBody: &common.OpenAPIRequestBody{
 						Description: "订单查询请求",
 						Required:    true,
 						Content: map[string]common.OpenAPIMediaType{
-							enum.ContentTypeJSON: {
+							string(enum.ContentTypeJSON): {
 								Schema: &common.OpenAPISchema{
 									Type:       "object",
 									Properties: queryOrderParams,
@@ -71,11 +71,28 @@ func (s *openapiService) InitSpecs() {
 					},
 					Responses: map[string]common.OpenAPIResponse{
 						"200": {
-							Description: "请求成功的标准响应。",
+							Description: "流式响应成功。响应体为 Newline Delimited JSON (NDJSON) 流，每个JSON对象占一行。",
 							Content: map[string]common.OpenAPIMediaType{
-								enum.ContentTypeJSON: {
+								"application/x-ndjson": {
 									Schema: &common.OpenAPISchema{
-										Ref: "#/components/schemas/DefaultSuccessResponse",
+										Type: "object",
+										Properties: map[string]common.OpenAPIProperty{
+											"step": {
+												Type:        "string",
+												Description: "当前处理步骤的标识 (e.g., 'start', 'order_info', 'logistics_info', 'finish', 'error').",
+												Example:     "order_info",
+											},
+											"data": {
+												Type:        "object",
+												Description: "该步骤返回的具体业务数据。",
+												Example:     map[string]interface{}{"title": "2025款 苹果iphone17 时尚手机", "desc": "配置64G...", "order_price": 2666.00, "shipping_address": "北京市朝阳区建国路88号SOHO现代城A座1001室", "order_status": "已发货"},
+											},
+											"message": {
+												Type:        "string",
+												Description: "附加的提示信息。",
+												Example:     "订单详情查询完成",
+											},
+										},
 									},
 								},
 							},

@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "mall_mcp_service": {
+      "httpUrl": "http://127.0.0.1:8098"
+    }
+  }
+}

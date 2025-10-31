@@ -2,7 +2,6 @@ package initialize
 
 import (
 	"context"
-	"gitee.com/taoJie_1/mall-mcp/task"
 	"io"
 	"net/http"
 	"os"
@@ -17,11 +16,37 @@ import (
 	"gitee.com/taoJie_1/mall-mcp/service/admin"
 	"gitee.com/taoJie_1/mall-mcp/service/common"
 	"gitee.com/taoJie_1/mall-mcp/service/user"
+	"gitee.com/taoJie_1/mall-mcp/task"
 	"gitee.com/taoJie_1/mall-mcp/utils"
 	"github.com/gin-gonic/gin"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 var server *http.Server
+
+// InitAndStart 负责初始化并启动所有服务，包括 MCP 服务器和 Gin HTTP 服务器。
+func (i *Initializer) InitAndStart(startTime time.Time) {
+	service.Service.CommonServiceGroup = common.NewServiceGroup()
+	service.Service.UserServiceGroup = user.NewServiceGroup()
+	service.Service.AdminServiceGroup = admin.NewServiceGroup()
+
+	// 初始化 MCP 服务器
+	i.mcpServer = InitMCP()
+
+	taskManager := task.NewManager()
+	i.StartSystem(taskManager)
+
+	// 初始化 Gin 服务器并集成 MCP 处理器
+	initGinServer(i.mcpServer)
+
+	// 在协程中启动 HTTP 服务
+	go startServer()
+
+	logStartupInfo(startTime)
+
+	// 阻塞并等待关闭信号
+	waitForShutdown()
+}
 
 func (i *Initializer) InitLogger() {
 	ginfile, err := i.setupLogFile(global.Config.GinLogPath)
@@ -43,23 +68,7 @@ func (i *Initializer) InitLogger() {
 	gin.DisableConsoleColor() //将日志写入文件时不需要控制台颜色
 }
 
-func Start(initializer *Initializer, taskManager *task.Manager, startTime time.Time) {
-	service.Service.CommonServiceGroup = common.NewServiceGroup()
-	service.Service.UserServiceGroup = user.NewServiceGroup()
-	service.Service.AdminServiceGroup = admin.NewServiceGroup()
-
-	initializer.StartSystem(taskManager)
-
-	initGinServer()
-	//协程启动服务
-	go startServer()
-
-	logStartupInfo(startTime)
-
-	waitForShutdown()
-}
-
-func initGinServer() {
+func initGinServer(mcpServer *mcp.Server) {
 	mode := gin.ReleaseMode
 	if global.Config.Debug {
 		mode = gin.DebugMode
@@ -67,14 +76,13 @@ func initGinServer() {
 	gin.SetMode(mode)
 
 	ginServer := gin.New()
-	// 使用 gin.Logger() 和 gin.Recovery() 中间件来替代 gin.Default()
-	// 这可以消除 gin.Default() 在调试模式下产生的警告，同时保持功能不变
 	ginServer.Use(gin.Logger(), gin.Recovery())
-	router.Start(ginServer)
+
+	// 将 MCP 服务器实例传递给路由设置
+	router.Start(ginServer, mcpServer)
 
 	ginServer.ForwardedByClientIP = true
 
-	// ginServer.Run(":80")
 	server = &http.Server{
 		Addr:    global.Config.GinAddr,
 		Handler: ginServer,
