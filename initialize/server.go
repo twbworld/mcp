@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"gitee.com/taoJie_1/mall-mcp/global"
+	"gitee.com/taoJie_1/mall-mcp/internal/mall"
 	"gitee.com/taoJie_1/mall-mcp/router"
 	"gitee.com/taoJie_1/mall-mcp/service"
 	"gitee.com/taoJie_1/mall-mcp/service/admin"
@@ -26,8 +27,12 @@ var server *http.Server
 
 // InitAndStart 负责初始化并启动所有服务，包括 MCP 服务器和 Gin HTTP 服务器。
 func (i *Initializer) InitAndStart(startTime time.Time) {
+	mallClient, err := mall.NewClient(global.Config.Mall)
+	if err != nil {
+		global.Log.Fatalf("初始化商城客户端失败: %v", err)
+	}
 	service.Service.CommonServiceGroup = common.NewServiceGroup()
-	service.Service.UserServiceGroup = user.NewServiceGroup()
+	service.Service.UserServiceGroup = user.NewServiceGroup(mallClient)
 	service.Service.AdminServiceGroup = admin.NewServiceGroup()
 
 	// 初始化 MCP 服务器

@@ -1,6 +1,6 @@
 debug: false
 #本项目名称
-project_name: "mall-mcp"
+project_name: mall-mcp
 #gin监听的地址
 gin_addr: ":80"
 #访问项目的域名,端口默认80(如webhook所用)
@@ -18,22 +18,6 @@ tz: "Asia/Shanghai"
 # 允许跨域的域名
 cors:
   - "*"
-# 数据库配置
-database:
-  #数据库类型(sqlite3|mysql); 小应用sqlite3, 大应用mysql
-  type: sqlite
-  #sqlite文件路径
-  sqlite_path: "data.db"
-  # mysql地址
-  mysql_host: ""
-  # mysql端口
-  mysql_port: 3306
-  # mysql数据库名
-  mysql_dbname: ""
-  # mysql用户名
-  mysql_username: ""
-  # mysql密码
-  mysql_password: ""
 # Redis配置
 redis:
   addr: "127.0.0.1:6379"

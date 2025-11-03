@@ -62,4 +62,5 @@ func (i *Initializer) StartSystem(taskManager *task.Manager) {
 	if err := i.timerStart(taskManager); err != nil {
 		panic(err)
 	}
+	i.loadData()
 }

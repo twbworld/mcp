@@ -1,14 +1,15 @@
 package user
 
-// ServiceGroup 移除了不再需要的 OpenAPIService 和 OrderService。
-// Validator 服务暂时保留，以备将来可能的参数验证需求。
+import "gitee.com/taoJie_1/mall-mcp/internal/mall"
+
 type ServiceGroup struct {
-	Validator Validator
-	OpenAPIService OpenAPIService
+	Validator    Validator
+	OrderService OrderService
 }
 
-func NewServiceGroup() ServiceGroup {
+func NewServiceGroup(mallClient mall.Client) ServiceGroup {
 	return ServiceGroup{
-		Validator: &validator{},
+		Validator:    &validator{},
+		OrderService: NewOrderService(mallClient),
 	}
 }

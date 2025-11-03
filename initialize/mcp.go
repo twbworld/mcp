@@ -1,33 +1,107 @@
 package initialize
 
 import (
+	"context"
+
 	"gitee.com/taoJie_1/mall-mcp/global"
-	"gitee.com/taoJie_1/mall-mcp/service/user"
+	"gitee.com/taoJie_1/mall-mcp/model/common"
+	"gitee.com/taoJie_1/mall-mcp/service"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // InitMCP 初始化 MCP 服务器并注册所有工具。
 func InitMCP() *mcp.Server {
-	// 根据 MCP 规范，工具名称建议使用蛇形命名法（snake_case），以提高LLM的识别和调用效果。
-	toolName := "query_order"
-
-	// 创建一个新的 MCP 服务器实例。
 	server := mcp.NewServer(&mcp.Implementation{
 		Name:    global.Config.ProjectName,
 		Version: global.Version,
-	}, nil) // capabilities 设为 nil，表示使用默认能力。
+	}, nil)
 
-	// 注册 `query_order` 工具。
-	// go-sdk 会自动根据 `QueryOrderTool` 函数的输入输出结构和 `jsonschema` 标签生成工具的 schema。
-	// 这里的 `Description` 将在 `tools/list` 响应中提供给客户端，作为 LLM 理解工具功能的依据。
 	mcp.AddTool(server,
 		&mcp.Tool{
-			Name:        toolName,
-			Description: "根据订单号查询单个订单的详细信息。此接口采用流式响应，会分块返回订单基本信息、物流信息等。",
+			// MCP 规范使用蛇形命名法
+			Name: "query_order",
+			// 将在 `tools/list` 中响应，帮助 LLM 理解功能。
+			Description: "根据订单号查询单个订单的详细信息。此接口采用传统响应模式，一次性返回所有数据。",
 		},
-		user.QueryOrderTool,
+		// go-sdk 会自动根据函数的输入输出结构和 `jsonschema` 标签生成工具的 schema。
+		QueryOrderTool,
 	)
 
-	global.Log.Info("MCP 服务器已初始化并注册工具: ", toolName)
+	global.Log.Info("MCP 服务器已初始化并注册工具")
 	return server
 }
+
+// QueryOrderTool 暴露给 MCP 的工具函数, 内部调用 OrderService 执行业务。
+func QueryOrderTool(ctx context.Context, req *mcp.CallToolRequest, input common.QueryOrderInput) (*mcp.CallToolResult, any, error) {
+	return service.Service.UserServiceGroup.OrderService.QueryOrder(ctx, input)
+}
+
+/*
+mcp协议要求客户端(Agent)请求三次:
+1. 建立连接与能力协商:
+{
+    "method": "initialize",
+    "params": {
+        "protocolVersion": "2025-06-18",
+        "capabilities": {
+            "roots": {
+                "listChanged": true
+            }
+        },
+        "clientInfo": {
+            "name": "gemini-cli-mcp-client",
+            "version": "0.0.1"
+        }
+    },
+    "jsonrpc": "2.0",
+    "id": 0
+}
+mcp返回:
+{
+    "jsonrpc": "2.0",
+    "id": 0,
+    "result": {
+        "capabilities": {
+            "logging": {},
+            "tools": {
+                "listChanged": true
+            }
+        },
+        "protocolVersion": "2025-06-18",
+        "serverInfo": {
+            "name": "mall-mcp",
+            "version": ""
+        }
+    }
+}
+
+2. 确认客户端就绪, mcp只需空返回: `{ "method": "notifications/initialized", "jsonrpc": "2.0" }`
+
+3. 发现可用工具: `{ "method": "tools/list", "params": {}, "jsonrpc": "2.0", "id": 1 }`
+mcp返回:
+{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+        "tools": [
+            {
+                "description": "根据订单号查询单个订单的详细信息。此接口采用传统响应模式，一次性返回所有数据。",
+                "inputSchema": {
+                    "type": "object",
+                    "required": [
+                        "order_id"
+                    ],
+                    "properties": {
+                        "order_id": {
+                            "type": "string",
+                            "description": "唯一的订单ID。"
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "name": "query_order"
+            }
+        ]
+    }
+}
+*/
