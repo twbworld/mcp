@@ -32,7 +32,7 @@ func InitMCP() *mcp.Server {
 }
 
 // QueryOrderTool 暴露给 MCP 的工具函数, 内部调用 OrderService 执行业务。
-func QueryOrderTool(ctx context.Context, req *mcp.CallToolRequest, input common.QueryOrderInput) (*mcp.CallToolResult, any, error) {
+func QueryOrderTool(ctx context.Context, req *mcp.CallToolRequest, input common.QueryOrderRequest) (*mcp.CallToolResult, any, error) {
 	return service.Service.UserServiceGroup.OrderService.QueryOrder(ctx, input)
 }
 
@@ -85,6 +85,7 @@ mcp返回:
     "result": {
         "tools": [
             {
+                "name": "query_order",
                 "description": "根据订单号查询单个订单的详细信息。此接口采用传统响应模式，一次性返回所有数据。",
                 "inputSchema": {
                     "type": "object",
@@ -94,12 +95,11 @@ mcp返回:
                     "properties": {
                         "order_id": {
                             "type": "string",
-                            "description": "唯一的订单ID。"
+                            "description": "唯一的订单ID"
                         }
                     },
                     "additionalProperties": false
-                },
-                "name": "query_order"
+                }
             }
         ]
     }

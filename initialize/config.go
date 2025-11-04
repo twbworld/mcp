@@ -109,7 +109,6 @@ func handleConfig(c *config.Config) {
 	if c.RunLogPath == "" {
 		c.RunLogPath = "log/run.log"
 	}
-	// 默认保留7天日志
 	if c.LogRetentionDays == 0 {
 		c.LogRetentionDays = 7
 	}
@@ -139,6 +138,9 @@ func handleConfig(c *config.Config) {
 	}
 	if c.Redis.LockExpiry == 0 {
 		c.Redis.LockExpiry = 30
+	}
+	if c.Mall.Url == "" {
+		c.Mall.Url = "http://127.0.0.1"
 	}
 	if c.Mall.Timeout == 0 {
 		c.Mall.Timeout = 10

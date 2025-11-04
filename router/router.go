@@ -10,7 +10,6 @@ import (
 	"gitee.com/taoJie_1/mall-mcp/model/common"
 	"github.com/gin-gonic/gin"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	// "github.com/modelcontextprotocol/go-sdk/oauthex"
 )
 
 func Start(ginServer *gin.Engine, mcpServer *mcp.Server) {

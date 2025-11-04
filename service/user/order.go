@@ -13,7 +13,7 @@ import (
 
 type OrderService interface {
 	// QueryOrder 查询订单并构建响应。
-	QueryOrder(context.Context, common.QueryOrderInput) (*mcp.CallToolResult, any, error)
+	QueryOrder(context.Context, common.QueryOrderRequest) (*mcp.CallToolResult, any, error)
 }
 
 type orderService struct {
@@ -26,7 +26,7 @@ func NewOrderService(mallClient mall.Client) OrderService {
 	}
 }
 
-func (s *orderService) QueryOrder(ctx context.Context, input common.QueryOrderInput) (*mcp.CallToolResult, any, error) {
+func (s *orderService) QueryOrder(ctx context.Context, input common.QueryOrderRequest) (*mcp.CallToolResult, any, error) {
 	orderDetails, err := s.mallClient.QueryOrder(ctx, input.OrderID)
 	if err != nil {
 		// 直接返回错误, 由 go-sdk 框架处理

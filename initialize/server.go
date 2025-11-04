@@ -25,8 +25,8 @@ import (
 
 var server *http.Server
 
-// InitAndStart 负责初始化并启动所有服务，包括 MCP 服务器和 Gin HTTP 服务器。
-func (i *Initializer) InitAndStart(startTime time.Time) {
+// Start 负责初始化并启动所有服务，包括 MCP 服务器和 Gin HTTP 服务器。
+func (i *Initializer) Start(startTime time.Time) {
 	mallClient, err := mall.NewClient(global.Config.Mall)
 	if err != nil {
 		global.Log.Fatalf("初始化商城客户端失败: %v", err)
@@ -35,24 +35,21 @@ func (i *Initializer) InitAndStart(startTime time.Time) {
 	service.Service.UserServiceGroup = user.NewServiceGroup(mallClient)
 	service.Service.AdminServiceGroup = admin.NewServiceGroup()
 
-	// 初始化 MCP 服务器
 	i.mcpServer = InitMCP()
 
 	taskManager := task.NewManager()
 	i.StartSystem(taskManager)
 
-	// 初始化 Gin 服务器并集成 MCP 处理器
 	initGinServer(i.mcpServer)
 
-	// 在协程中启动 HTTP 服务
 	go startServer()
 
 	logStartupInfo(startTime)
 
-	// 阻塞并等待关闭信号
 	waitForShutdown()
 }
 
+// 日志初始化
 func (i *Initializer) InitLogger() {
 	ginfile, err := i.setupLogFile(global.Config.GinLogPath)
 	if err != nil {
@@ -70,9 +67,11 @@ func (i *Initializer) InitLogger() {
 
 	// 错误日志总是输出到文件和标准错误，便于问题排查
 	gin.DefaultErrorWriter = io.MultiWriter(os.Stderr, ginfile)
-	gin.DisableConsoleColor() //将日志写入文件时不需要控制台颜色
+	//将日志写入文件时不需要控制台颜色
+	gin.DisableConsoleColor()
 }
 
+// 初始化 Gin 服务器
 func initGinServer(mcpServer *mcp.Server) {
 	mode := gin.ReleaseMode
 	if global.Config.Debug {
@@ -81,9 +80,9 @@ func initGinServer(mcpServer *mcp.Server) {
 	gin.SetMode(mode)
 
 	ginServer := gin.New()
+	// 使用 gin.Logger() 和 gin.Recovery() 中间件来替代 gin.Default()
 	ginServer.Use(gin.Logger(), gin.Recovery())
 
-	// 将 MCP 服务器实例传递给路由设置
 	router.Start(ginServer, mcpServer)
 
 	ginServer.ForwardedByClientIP = true
@@ -109,7 +108,7 @@ func logStartupInfo(startTime time.Time) {
 	global.Log.Infof("服务已启动, 版本: %s, 耗时: %v, Go: %s, 端口: %s, 模式: %s, PID: %d, 内存: %gMiB", global.Version, time.Since(startTime), runtime.Version(), global.Config.GinAddr, gin.Mode(), syscall.Getpid(), utils.NumberFormat(float32(m.Alloc)/1024/1024))
 }
 
-// 等待关闭信号(ctrl+C)
+// 阻塞并等待关闭信号(ctrl+C)
 func waitForShutdown() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

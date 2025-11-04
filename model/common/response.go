@@ -14,19 +14,6 @@ type Response struct {
 	Token string       `json:"token,omitempty"`
 }
 
-type OllamaResponse struct {
-	Response string `json:"response"`
-}
-
-// MallOrderResponse 模拟商城API的订单响应结构
-type MallOrderResponse struct {
-	Title           string  `json:"title"`
-	Desc            string  `json:"desc"`
-	OrderPrice      float64 `json:"order_price"`
-	ShippingAddress string  `json:"shipping_address"`
-	OrderStatus     string  `json:"order_status"`
-}
-
 func result(ctx *gin.Context, code enum.ResCode, msg enum.Msg, data interface{}) {
 	ctx.JSON(http.StatusOK, Response{
 		Code: code,
@@ -102,4 +89,13 @@ func FailAuth(ctx *gin.Context, message string) {
 // token过期
 func FailAuthWs(c chan *Response, message string) {
 	resultWs(c, enum.AuthErrorCode, enum.Msg(message), map[string]interface{}{})
+}
+
+// MallOrderResponse 模拟商城API的订单响应结构
+type MallOrderResponse struct {
+	Title           string  `json:"title"`
+	Desc            string  `json:"desc"`
+	OrderPrice      float64 `json:"order_price"`
+	ShippingAddress string  `json:"shipping_address"`
+	OrderStatus     string  `json:"order_status"`
 }

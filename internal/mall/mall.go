@@ -54,7 +54,7 @@ func (c *client) QueryOrder(ctx context.Context, orderID string) (*common.MallOr
 		return nil, fmt.Errorf("创建HTTP请求失败: %w", err)
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
-	httpReq.Header.Set("Authorization", "Bearer "+c.auth)
+	// httpReq.Header.Set("Authorization", "Bearer "+c.auth)
 
 	resp, err := c.httpClient.Do(httpReq)
 	if err != nil {

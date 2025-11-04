@@ -41,8 +41,7 @@ func main() {
 		return
 	}
 
-	// 启动所有服务
-	initSvc.InitAndStart(startTime)
+	initSvc.Start(startTime)
 }
 
 func dispatchAction(action string, taskManager *task.Manager) {

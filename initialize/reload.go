@@ -6,7 +6,10 @@ import (
 	"strings"
 
 	"gitee.com/taoJie_1/mall-mcp/global"
+	"gitee.com/taoJie_1/mall-mcp/internal/mall"
 	"gitee.com/taoJie_1/mall-mcp/model/config"
+	"gitee.com/taoJie_1/mall-mcp/service"
+	"gitee.com/taoJie_1/mall-mcp/service/user"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -52,6 +55,19 @@ func (i *Initializer) HandleConfigChange(oldConfig, newConfig *config.Config) {
 				global.Log.Errorf("热重载Redis客户端失败: %v", err)
 				return err
 			}
+			return nil
+		})
+	}
+
+	// Mall客户端重载
+	if !reflect.DeepEqual(oldConfig.Mall, newConfig.Mall) {
+		eg.Go(func() error {
+			mallClient, err := mall.NewClient(newConfig.Mall)
+			if err != nil {
+				global.Log.Errorf("热重载Mall客户端失败: %v", err)
+				return err
+			}
+			service.Service.UserServiceGroup = user.NewServiceGroup(mallClient)
 			return nil
 		})
 	}
