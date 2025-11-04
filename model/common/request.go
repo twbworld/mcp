@@ -5,3 +5,8 @@ package common
 type QueryOrderRequest struct {
 	OrderID string `json:"order_id" jsonschema:"唯一的订单ID"`
 }
+
+// QueryGoodRequest 定义了查询商品工具的输入参数
+type QueryGoodsRequest struct {
+	GoodsID string `json:"goods_id" jsonschema:"唯一的商品ID"`
+}

@@ -26,7 +26,7 @@ func Start(ginServer *gin.Engine, mcpServer *mcp.Server) {
 	// 使用 NewStreamableHTTPHandler 创建一个标准的 http.Handler 来处理 MCP 请求。
 	// 配置 JSONResponse: true 以强制使用传统 HTTP 响应模式，而非流式 SSE。
 	handler := mcp.NewStreamableHTTPHandler(func(r *http.Request) *mcp.Server {
-		return mcpServer // 对于所有请求，都返回同一个 mcpServer 实例
+		return mcpServer
 	}, &mcp.StreamableHTTPOptions{JSONResponse: true})
 
 	// 用于Agent的健康检查。

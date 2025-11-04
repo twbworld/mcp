@@ -92,10 +92,17 @@ func FailAuthWs(c chan *Response, message string) {
 }
 
 // MallOrderResponse 模拟商城API的订单响应结构
+// `mcp_name` 和 `mcp_priority` 标签用于 MCP 响应中的内容优先级排序
 type MallOrderResponse struct {
-	Title           string  `json:"title"`
-	Desc            string  `json:"desc"`
-	OrderPrice      float64 `json:"order_price"`
-	ShippingAddress string  `json:"shipping_address"`
-	OrderStatus     string  `json:"order_status"`
+	Title           string  `json:"title" mcp_name:"订单名称" mcp_priority:"0.9"`
+	Desc            string  `json:"desc" mcp_name:"订单描述" mcp_priority:"0.5"`
+	OrderPrice      float64 `json:"order_price" mcp_name:"订单金额" mcp_priority:"0.8"`
+	ShippingAddress string  `json:"shipping_address" mcp_name:"配送地址" mcp_priority:"0.7"`
+	OrderStatus     string  `json:"order_status" mcp_name:"订单状态" mcp_priority:"1.0"`
+}
+
+type MallGoodResponse struct {
+	Title string  `json:"title" mcp_name:"商品名称" mcp_priority:"1.0"`
+	Price float64 `json:"price" mcp_name:"商品价格" mcp_priority:"0.9"`
+	Desc  string  `json:"desc" mcp_name:"商品描述" mcp_priority:"0.7"`
 }

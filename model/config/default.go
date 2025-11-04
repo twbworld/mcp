@@ -16,6 +16,7 @@ type Config struct {
 	Database         Database `json:"database" mapstructure:"database" yaml:"database"`
 	Redis            Redis    `json:"redis" mapstructure:"redis" yaml:"redis"`
 	Mall             Mall     `json:"mall" mapstructure:"mall" yaml:"mall"`
+	Mcp              Mcp      `json:"mcp" mapstructure:"mcp" yaml:"mcp"`
 }
 
 // DeepCopy 使用JSON序列化和反序列化实现Config对象的深度拷贝

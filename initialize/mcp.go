@@ -21,10 +21,18 @@ func InitMCP() *mcp.Server {
 			// MCP 规范使用蛇形命名法
 			Name: "query_order",
 			// 将在 `tools/list` 中响应，帮助 LLM 理解功能。
-			Description: "根据订单号查询单个订单的详细信息。此接口采用传统响应模式，一次性返回所有数据。",
+			Description: "根据订单号查询单个订单的详细信息。",
 		},
-		// go-sdk 会自动根据函数的输入输出结构和 `jsonschema` 标签生成工具的 schema。
+		// modelcontextprotocol/go-sdk 会根据函数的输入输出结构和 `jsonschema` 标签, 生成能力说明
 		QueryOrderTool,
+	)
+
+	mcp.AddTool(server,
+		&mcp.Tool{
+			Name:        "query_good",
+			Description: "根据商品ID查询单个商品的详细信息。",
+		},
+		QueryGoodsTool,
 	)
 
 	global.Log.Info("MCP 服务器已初始化并注册工具")
@@ -33,7 +41,12 @@ func InitMCP() *mcp.Server {
 
 // QueryOrderTool 暴露给 MCP 的工具函数, 内部调用 OrderService 执行业务。
 func QueryOrderTool(ctx context.Context, req *mcp.CallToolRequest, input common.QueryOrderRequest) (*mcp.CallToolResult, any, error) {
-	return service.Service.UserServiceGroup.OrderService.QueryOrder(ctx, input)
+	return service.Service.UserServiceGroup.OrderService.QueryOrder(ctx, req, input)
+}
+
+// QueryGoodsTool 暴露给 MCP 的工具函数, 内部调用 GoodsService 执行业务。
+func QueryGoodsTool(ctx context.Context, req *mcp.CallToolRequest, input common.QueryGoodsRequest) (*mcp.CallToolResult, any, error) {
+	return service.Service.UserServiceGroup.GoodsService.QueryGoods(ctx, req, input)
 }
 
 /*

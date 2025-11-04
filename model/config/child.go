@@ -22,3 +22,7 @@ type Mall struct {
 	Auth    string `json:"auth" mapstructure:"auth" yaml:"auth"`
 	Timeout int64  `json:"timeout" mapstructure:"timeout" yaml:"timeout"`
 }
+
+type Mcp struct {
+	IncludeFullJsonFallback bool `json:"include_full_json_fallback" mapstructure:"include_full_json_fallback" yaml:"include_full_json_fallback"`
+}
