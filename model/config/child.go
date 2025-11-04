@@ -11,10 +11,11 @@ type Database struct {
 }
 
 type Redis struct {
-	Addr       string `json:"addr" mapstructure:"addr" yaml:"addr"`
-	Password   string `json:"password" mapstructure:"password" yaml:"password"`
-	DB         int64  `json:"db" mapstructure:"db" yaml:"db"`
-	LockExpiry int64  `json:"lock_expiry" mapstructure:"lock_expiry" yaml:"lock_expiry"`
+	Addr               string `json:"addr" mapstructure:"addr" yaml:"addr"`
+	Password           string `json:"password" mapstructure:"password" yaml:"password"`
+	DB                 int64  `json:"db" mapstructure:"db" yaml:"db"`
+	LockExpiry         int64  `json:"lock_expiry" mapstructure:"lock_expiry" yaml:"lock_expiry"`
+	CacheDefaultExpiry int64  `json:"cache_default_expiry" mapstructure:"cache_default_expiry" yaml:"cache_default_expiry"`
 }
 
 type Mall struct {

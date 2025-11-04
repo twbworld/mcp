@@ -2,8 +2,10 @@ package user
 
 import (
 	"context"
+	"errors"
 
 	"gitee.com/taoJie_1/mall-mcp/internal/mall"
+	"gitee.com/taoJie_1/mall-mcp/internal/redis"
 	"gitee.com/taoJie_1/mall-mcp/model/common"
 	serviceCommon "gitee.com/taoJie_1/mall-mcp/service/common"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -19,7 +21,7 @@ type orderService struct {
 	entityName string
 }
 
-func NewOrderService(mallClient mall.Client) OrderService {
+func NewOrderService(mallClient mall.Client, redisClient redis.Service) OrderService {
 	return &orderService{
 		mallClient: mallClient,
 		entityName: "订单",
@@ -27,11 +29,22 @@ func NewOrderService(mallClient mall.Client) OrderService {
 }
 
 func (o *orderService) QueryOrder(ctx context.Context, req *mcp.CallToolRequest, input common.QueryOrderRequest) (*mcp.CallToolResult, any, error) {
-	orderDetails, err := o.mallClient.QueryOrder(ctx, input.OrderID)
+	var orderDetails common.MallOrderResponse
+	cacheKey := redis.KeyPrefixCacheOrder + input.OrderID
+
+	fetcher := func() (any, error) {
+		return o.mallClient.QueryOrder(ctx, input.OrderID)
+	}
+
+	const orderCacheTTL int64 = 300
+	err := serviceCommon.FetchWithCache(ctx, &orderDetails, cacheKey, orderCacheTTL, fetcher)
+
 	if err != nil {
-		// 将底层错误转换为对LLM友好的业务级错误响应
+		if err == redis.ErrNil {
+			return serviceCommon.BuildMcpErrorResponse(o.entityName, errors.New("订单不存在或已被删除"))
+		}
 		return serviceCommon.BuildMcpErrorResponse(o.entityName, err)
 	}
 
-	return serviceCommon.BuildMcpSuccessResponse(ctx, req, o.entityName, input.OrderID, orderDetails)
+	return serviceCommon.BuildMcpSuccessResponse(ctx, req, o.entityName, input.OrderID, &orderDetails)
 }

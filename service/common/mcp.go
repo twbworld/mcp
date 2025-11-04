@@ -7,15 +7,82 @@ import (
 	"reflect"
 	"sort"
 	"strconv"
+	"time"
 
 	"gitee.com/taoJie_1/mall-mcp/global"
+	"gitee.com/taoJie_1/mall-mcp/internal/redis"
+	"gitee.com/taoJie_1/mall-mcp/utils"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 type McpService struct{}
 
+// FetchWithCache 是一个通用的缓存回源泛型函数
+// T 是期望从缓存或回源函数中获取的数据结构类型
+// dest: 用于接收解码后数据的指针
+// key: redis缓存的key
+// ttlInSeconds: 缓存过期时间（秒），如果<=0，则使用配置的默认值
+// fetcher: 当缓存未命中时，执行此函数来获取源数据
+func FetchWithCache[T any](ctx context.Context, dest *T, key string, ttlInSeconds int64, fetcher func() (any, error)) error {
+	// 1. 检查缓存
+	cachedData, err := global.RedisClient.Get(ctx, key).Result()
+	if err == nil { // 缓存命中
+		if cachedData == redis.CachePlaceholder {
+			return redis.ErrNil
+		}
+		if err := json.Unmarshal([]byte(cachedData), dest); err == nil {
+			return nil
+		}
+		global.Log.Warnf("缓存数据损坏, key: %s, data: %s", key, cachedData)
+	} else if err != redis.ErrNil {
+		global.Log.Errorf("查询缓存失败: %v", err)
+	}
+
+	// 2. 缓存未命中，尝试获取分布式锁
+	lockKey := "lock:" + key
+	lockAcquired, err := global.RedisClient.SetNX(ctx, lockKey, "1", time.Duration(global.Config.Redis.LockExpiry)*time.Second).Result()
+	if err != nil {
+		global.Log.Errorf("获取查询锁失败: %v", err)
+	}
+
+	if !lockAcquired {
+		// 未获取到锁，稍等后重试（从缓存中）
+		time.Sleep(100 * time.Millisecond)
+		return FetchWithCache(ctx, dest, key, ttlInSeconds, fetcher)
+	}
+	defer global.RedisClient.Del(ctx, lockKey)
+
+	// 3. 获取到锁，执行回源函数
+	rawData, fetchErr := fetcher()
+
+	// 4. 处理回源结果并更新缓存
+	if fetchErr != nil {
+		// 回源失败，缓存一个空占位符，防止缓存穿透
+		ttl := utils.GetTTLWithJitter(5) // 对空值设置较短的过期时间
+		if err := global.RedisClient.Set(ctx, key, redis.CachePlaceholder, ttl).Err(); err != nil {
+			global.Log.Errorf("设置空缓存失败: %v", err)
+		}
+		return fetchErr
+	}
+
+	data, jsonErr := json.Marshal(rawData)
+	if jsonErr != nil {
+		global.Log.Errorf("序列化详情失败: %v", jsonErr)
+		return jsonErr
+	}
+
+	if ttlInSeconds <= 0 {
+		ttlInSeconds = global.Config.Redis.CacheDefaultExpiry
+	}
+	ttl := utils.GetTTLWithJitter(ttlInSeconds)
+	if err := global.RedisClient.Set(ctx, key, data, ttl).Err(); err != nil {
+		global.Log.Errorf("设置缓存失败: %v", err)
+	}
+
+	return json.Unmarshal(data, dest)
+}
+
 // BuildMcpSuccessResponse 根据详情构建标准的MCP成功调用结果。
-// 它现在支持通过结构体标签 `mcp_priority` 和 `mcp_name` 来为不同字段设置不同的显示优先级和名称。
 func BuildMcpSuccessResponse[T any](ctx context.Context, req *mcp.CallToolRequest, entityName, entityID string, details T) (*mcp.CallToolResult, any, error) {
 	var traceID any
 	if req != nil && req.Params != nil && req.Params.Meta != nil {
@@ -30,8 +97,7 @@ func BuildMcpSuccessResponse[T any](ctx context.Context, req *mcp.CallToolReques
 		return buildLegacyMcpSuccessResponse(ctx, req, entityName, entityID, details)
 	}
 
-	// 为了向后兼容和为不解析分块内容的客户端提供完整视图，
-	// 我们仍然添加一个包含所有详情的低优先级JSON块。
+	// 为了向后兼容和为不解析分块内容的客户端提供完整视图，添加一个包含所有详情的低优先级JSON块。
 	if global.Config.Mcp.IncludeFullJsonFallback {
 		detailsJSON, err := json.MarshalIndent(details, "", "  ")
 		if err != nil {

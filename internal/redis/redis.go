@@ -9,12 +9,16 @@ import (
 )
 
 const (
-	KeyCannedResponsesHash       = "canned_responses:hash"                 // Redis中存储快捷回复的Hash Key
-	KeySyncCannedResponsesLock   = "agent:lock:sync_canned_responses"      // Redis分布式锁Key
-	KeyLastSyncCannedResponses   = "agent:last_sync_time:canned_responses" // 上次同步快捷回复的时间戳
-	KeyPrefixConversationHistory = "conversation:history:"                 // Redis中存储聊天记录的Key前缀
-	KeyPrefixHistoryLock         = "agent:lock:history:"                   // 获取历史记录的锁,防止缓存击穿
-	KeyPrefixTransferGracePeriod = "agent:transfer_grace_period:"          // AI自动转人工后的宽限期Key前缀
+	// 缓存空值的占位符, 防止缓存穿透
+	CachePlaceholder = "{}"
+	// 订单缓存键前缀
+	KeyPrefixCacheOrder = "mcp:cache:order:"
+	// 商品缓存键前缀
+	KeyPrefixCacheGood = "mcp:cache:good:"
+	// 订单查询锁前缀, 防止缓存击穿
+	KeyPrefixLockOrder = "mcp:lock:order:"
+	// 商品查询锁前缀, 防止缓存击穿
+	KeyPrefixLockGood = "mcp:lock:good:"
 )
 
 var ErrNil = redis.Nil

@@ -90,6 +90,7 @@ func New() *Initializer {
 
 	return i
 }
+
 // handleConfig 处理和设置配置的默认值
 func handleConfig(c *config.Config) {
 	c.StaticDir = strings.TrimRight(c.StaticDir, "/")
@@ -136,8 +137,8 @@ func handleConfig(c *config.Config) {
 	if c.Redis.LockExpiry == 0 {
 		c.Redis.LockExpiry = 30
 	}
-	if c.Redis.LockExpiry == 0 {
-		c.Redis.LockExpiry = 30
+	if c.Redis.CacheDefaultExpiry == 0 {
+		c.Redis.CacheDefaultExpiry = 3600
 	}
 	if c.Mall.Url == "" {
 		c.Mall.Url = "http://127.0.0.1"

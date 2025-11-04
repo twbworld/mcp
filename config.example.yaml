@@ -25,6 +25,8 @@ redis:
   db: 0
   # 分布式锁的过期时间(秒)
   lock_expiry: 30
+  # 默认缓存过期时间(秒)
+  cache_default_expiry: 3600
 # 商城服务配置
 mall:
   # 基础地址
