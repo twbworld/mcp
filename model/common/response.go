@@ -91,9 +91,9 @@ func FailAuthWs(c chan *Response, message string) {
 	resultWs(c, enum.AuthErrorCode, enum.Msg(message), map[string]interface{}{})
 }
 
-// MallOrderResponse 模拟商城API的订单响应结构
+// OrderResponse 模拟商城API的订单响应结构
 // `mcp_name` 和 `mcp_priority` 标签用于 MCP 响应中的内容优先级排序
-type MallOrderResponse struct {
+type OrderResponse struct {
 	Title           string  `json:"title" mcp_name:"订单名称" mcp_priority:"0.9"`
 	Desc            string  `json:"desc" mcp_name:"订单描述" mcp_priority:"0.5"`
 	OrderPrice      float64 `json:"order_price" mcp_name:"订单金额" mcp_priority:"0.8"`
@@ -101,8 +101,49 @@ type MallOrderResponse struct {
 	OrderStatus     string  `json:"order_status" mcp_name:"订单状态" mcp_priority:"1.0"`
 }
 
-type MallGoodResponse struct {
-	Title string  `json:"title" mcp_name:"商品名称" mcp_priority:"1.0"`
-	Price float64 `json:"price" mcp_name:"商品价格" mcp_priority:"0.9"`
-	Desc  string  `json:"desc" mcp_name:"商品描述" mcp_priority:"0.7"`
+// GoodsResponse 对商城响应转换后的标准结构
+type GoodsResponse struct {
+	ID         int64    `json:"id" mcp_name:"id" mcp_priority:"0.7"`
+	Name       string   `json:"title" mcp_name:"商品名称" mcp_priority:"1.0"`
+	PicURL     string   `json:"picUrl" mcp_name:"picUrl" mcp_priority:"0.7"`
+	Status     string   `json:"status" mcp_name:"商品状态" mcp_priority:"0.95"`
+	Price      float64  `json:"price" mcp_name:"商品价格" mcp_priority:"0.9"`
+	SkuSummary string   `json:"sku_summary" mcp_name:"款式摘要" mcp_priority:"0.85"`
+	Stock      int64    `json:"stock" mcp_name:"库存" mcp_priority:"0.8"`
+	SalesCount int64    `json:"sales_count" mcp_name:"销量" mcp_priority:"0.75"`
+	Tags       []string `json:"tags" mcp_name:"商品标签" mcp_priority:"0.6"`
+	Desc       string   `json:"desc" mcp_name:"商品描述" mcp_priority:"0.7"`
+}
+
+// SkuAPI 定义了商城原始响应中SKU的数据结构
+type SkuAPI struct {
+	ID         int64 `json:"id"`
+	Properties []struct {
+		PropertyID   int64  `json:"propertyId"`
+		PropertyName string `json:"propertyName"`
+		ValueID      int64  `json:"valueId"`
+		ValueName    string `json:"valueName"`
+	} `json:"properties"`
+	Price  int64  `json:"price"`
+	PicURL string `json:"picUrl"`
+	Stock  int64  `json:"stock"`
+}
+
+// MallProductSpuDetailAPIResponse 模拟商城API的商品详情原始响应结构
+type MallProductSpuDetailAPIResponse struct {
+	Code int64 `json:"code"`
+	Data struct {
+		ID                 int64    `json:"id"`
+		Name               string   `json:"name"`
+		Introduction       string   `json:"introduction"`
+		Description        string   `json:"description"`
+		PicURL             string   `json:"picUrl"`
+		Status             int64    `json:"status"` // 0-下架 1-上架
+		Price              int64    `json:"price"`  // 单位：分
+		Stock              int64    `json:"stock"`
+		SalesCount         int64    `json:"salesCount"`
+		ProductTagNameList []string `json:"productTagNameList"`
+		Skus               []SkuAPI `json:"skus"`
+	} `json:"data"`
+	Msg string `json:"msg"`
 }

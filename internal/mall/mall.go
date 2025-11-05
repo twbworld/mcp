@@ -7,18 +7,21 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
+	"gitee.com/taoJie_1/mall-mcp/internal/redis" // 引入redis包，用于ErrNil
 	"gitee.com/taoJie_1/mall-mcp/model/common"
 	"gitee.com/taoJie_1/mall-mcp/model/config"
+	"gitee.com/taoJie_1/mall-mcp/model/enum"
 )
 
 type Client interface {
 	// QueryOrder 从商城API查询订单详情
-	QueryOrder(ctx context.Context, orderID string) (*common.MallOrderResponse, error)
+	QueryOrder(ctx context.Context, orderID string) (*common.OrderResponse, error)
 	// QueryGoods 从商城API查询商品详情
-	QueryGoods(ctx context.Context, goodID string) (*common.MallGoodResponse, error)
+	QueryGoods(ctx context.Context, goodID int64) (*common.GoodsResponse, error)
 }
 
 type client struct {
@@ -44,7 +47,7 @@ func NewClient(cfg config.Mall) (Client, error) {
 	}, nil
 }
 
-// doRequest 是一个通用的请求执行函数
+// doRequest 是一个通用的POST请求执行函数
 func (c *client) doRequest(ctx context.Context, path string, payload, responsePtr interface{}) error {
 	reqBody, err := json.Marshal(payload)
 	if err != nil {
@@ -76,8 +79,44 @@ func (c *client) doRequest(ctx context.Context, path string, payload, responsePt
 	return nil
 }
 
-func (c *client) QueryOrder(ctx context.Context, orderID string) (*common.MallOrderResponse, error) {
-	var orderDetails common.MallOrderResponse
+// doGetRequest 是一个通用的GET请求执行函数，带查询参数
+func (c *client) doGetRequest(ctx context.Context, path string, queryParams map[string]string, responsePtr interface{}) error {
+	reqURL := fmt.Sprintf("%s%s", c.url, path)
+
+	// 构建查询参数
+	if len(queryParams) > 0 {
+		params := make([]string, 0, len(queryParams))
+		for k, v := range queryParams {
+			params = append(params, fmt.Sprintf("%s=%s", k, v))
+		}
+		reqURL = fmt.Sprintf("%s?%s", reqURL, strings.Join(params, "&"))
+	}
+
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
+	if err != nil {
+		return fmt.Errorf("创建HTTP GET请求失败: %w", err)
+	}
+	// httpReq.Header.Set("Authorization", "Bearer "+c.auth) // 如果GET请求需要认证，可以在此设置
+
+	resp, err := c.httpClient.Do(httpReq)
+	if err != nil {
+		return fmt.Errorf("调用商城API失败: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		bodyBytes, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("商城API返回错误状态: %d, 响应: %s", resp.StatusCode, string(bodyBytes))
+	}
+
+	if err := json.NewDecoder(resp.Body).Decode(responsePtr); err != nil {
+		return fmt.Errorf("解析商城API响应失败: %w", err)
+	}
+	return nil
+}
+
+func (c *client) QueryOrder(ctx context.Context, orderID string) (*common.OrderResponse, error) {
+	var orderDetails common.OrderResponse
 	payload := map[string]string{"order_id": orderID}
 	if err := c.doRequest(ctx, "/api/v1/orders/query", payload, &orderDetails); err != nil {
 		return nil, err
@@ -85,11 +124,56 @@ func (c *client) QueryOrder(ctx context.Context, orderID string) (*common.MallOr
 	return &orderDetails, nil
 }
 
-func (c *client) QueryGoods(ctx context.Context, goodID string) (*common.MallGoodResponse, error) {
-	var goodDetails common.MallGoodResponse
-	payload := map[string]string{"good_id": goodID}
-	if err := c.doRequest(ctx, "/api/v1/goods/query", payload, &goodDetails); err != nil {
+func (c *client) QueryGoods(ctx context.Context, goodID int64) (*common.GoodsResponse, error) {
+	var apiResponse common.MallProductSpuDetailAPIResponse
+	queryParams := map[string]string{"id": strconv.FormatInt(goodID, 10)}
+
+	// 调用商城商品详情API
+	if err := c.doGetRequest(ctx, "/app-api/product/spu/get-detail", queryParams, &apiResponse); err != nil {
 		return nil, err
 	}
-	return &goodDetails, nil
+
+	if apiResponse.Code != 0 {
+		return nil, fmt.Errorf("商城API返回业务错误: %s", apiResponse.Msg)
+	}
+
+	if apiResponse.Data.ID == 0 {
+		return nil, redis.ErrNil
+	}
+
+	// 状态转译
+	statusText, ok := enum.ProductStatusMap[enum.ProductStatus(apiResponse.Data.Status)]
+	if !ok {
+		statusText = "未知状态"
+	}
+
+	goodDetails := &common.GoodsResponse{
+		ID:         apiResponse.Data.ID,
+		Name:       apiResponse.Data.Name,
+		Status:     statusText,
+		Price:      float64(apiResponse.Data.Price) / 100.0, // 分转换为元
+		Stock:      apiResponse.Data.Stock,
+		SalesCount: apiResponse.Data.SalesCount,
+		Desc:       apiResponse.Data.Introduction, // 使用introduction而不是Description作为描述
+		Tags:       apiResponse.Data.ProductTagNameList,
+		PicURL:     apiResponse.Data.PicURL,
+	}
+
+	// 生成款式摘要
+	if len(apiResponse.Data.Skus) > 0 {
+		var skuSummaryBuilder strings.Builder
+		for _, sku := range apiResponse.Data.Skus {
+			var propertiesBuilder strings.Builder
+			for i, prop := range sku.Properties {
+				if i > 0 {
+					propertiesBuilder.WriteString(", ")
+				}
+				propertiesBuilder.WriteString(fmt.Sprintf("%s: %s", prop.PropertyName, prop.ValueName))
+			}
+			skuSummaryBuilder.WriteString(fmt.Sprintf("\n- %s; 价格: %.2f; 库存: %d", propertiesBuilder.String(), float64(sku.Price)/100.0, sku.Stock))
+		}
+		goodDetails.SkuSummary = skuSummaryBuilder.String()
+	}
+
+	return goodDetails, nil
 }

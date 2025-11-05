@@ -3,6 +3,7 @@ package user
 import (
 	"context"
 	"errors"
+	"strconv"
 
 	"gitee.com/taoJie_1/mall-mcp/internal/mall"
 	"gitee.com/taoJie_1/mall-mcp/internal/redis"
@@ -17,33 +18,39 @@ type GoodsService interface {
 }
 
 type goodsService struct {
-	mallClient mall.Client
-	entityName string
+	mallClient  mall.Client
+	redisClient redis.Service
+	entityName  string
 }
 
 func NewGoodsService(mallClient mall.Client, redisClient redis.Service) GoodsService {
 	return &goodsService{
-		mallClient: mallClient,
-		entityName: "商品",
+		mallClient:  mallClient,
+		redisClient: redisClient,
+		entityName:  "商品",
 	}
 }
 
 func (s *goodsService) QueryGoods(ctx context.Context, req *mcp.CallToolRequest, input common.QueryGoodsRequest) (*mcp.CallToolResult, any, error) {
-	var goodDetails common.MallGoodResponse
-	cacheKey := redis.KeyPrefixCacheGood + input.GoodsID
+	if err := ValidateGoodsID(input.GoodsID); err != nil {
+		return serviceCommon.BuildMcpErrorResponse(s.entityName, err)
+	}
+	goodsIDStr := strconv.FormatInt(input.GoodsID, 10)
+	var goodDetails common.GoodsResponse
+	cacheKey := redis.KeyPrefixCacheGood + goodsIDStr
 
 	fetcher := func() (any, error) {
 		return s.mallClient.QueryGoods(ctx, input.GoodsID)
 	}
 
-	err := serviceCommon.FetchWithCache(ctx, &goodDetails, cacheKey, 0, fetcher)
+	err := serviceCommon.FetchWithCache(ctx, s.redisClient, &goodDetails, cacheKey, 0, fetcher)
 
 	if err != nil {
 		if err == redis.ErrNil {
-			return serviceCommon.BuildMcpErrorResponse(s.entityName, errors.New("商品不存在或已下架"))
+			return serviceCommon.BuildMcpErrorResponse(s.entityName, errors.New("商品不存在"))
 		}
 		return serviceCommon.BuildMcpErrorResponse(s.entityName, err)
 	}
 
-	return serviceCommon.BuildMcpSuccessResponse(ctx, req, s.entityName, input.GoodsID, &goodDetails)
+	return serviceCommon.BuildMcpSuccessResponse(ctx, req, s.entityName, goodsIDStr, &goodDetails)
 }

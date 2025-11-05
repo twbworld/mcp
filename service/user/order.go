@@ -17,19 +17,21 @@ type OrderService interface {
 }
 
 type orderService struct {
-	mallClient mall.Client
-	entityName string
+	mallClient  mall.Client
+	redisClient redis.Service
+	entityName  string
 }
 
 func NewOrderService(mallClient mall.Client, redisClient redis.Service) OrderService {
 	return &orderService{
-		mallClient: mallClient,
-		entityName: "订单",
+		mallClient:  mallClient,
+		redisClient: redisClient,
+		entityName:  "订单",
 	}
 }
 
 func (o *orderService) QueryOrder(ctx context.Context, req *mcp.CallToolRequest, input common.QueryOrderRequest) (*mcp.CallToolResult, any, error) {
-	var orderDetails common.MallOrderResponse
+	var orderDetails common.OrderResponse
 	cacheKey := redis.KeyPrefixCacheOrder + input.OrderID
 
 	fetcher := func() (any, error) {
@@ -37,7 +39,7 @@ func (o *orderService) QueryOrder(ctx context.Context, req *mcp.CallToolRequest,
 	}
 
 	const orderCacheTTL int64 = 300
-	err := serviceCommon.FetchWithCache(ctx, &orderDetails, cacheKey, orderCacheTTL, fetcher)
+	err := serviceCommon.FetchWithCache(ctx, o.redisClient, &orderDetails, cacheKey, orderCacheTTL, fetcher)
 
 	if err != nil {
 		if err == redis.ErrNil {

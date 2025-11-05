@@ -9,7 +9,6 @@ import (
 	"gitee.com/taoJie_1/mall-mcp/global"
 	"gitee.com/taoJie_1/mall-mcp/internal/redis"
 	"gitee.com/taoJie_1/mall-mcp/utils"
-	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
 )
 
@@ -60,7 +59,7 @@ func (i *Initializer) InitLog() error {
 			},
 		},
 	})
-	if gin.Mode() == gin.DebugMode {
+	if global.Config.Debug {
 		global.Log.SetLevel(logrus.DebugLevel)
 	} else {
 		global.Log.SetLevel(logrus.InfoLevel)
