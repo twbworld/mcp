@@ -37,3 +37,21 @@ var ProductStatusMap = map[ProductStatus]string{
 	ProductStatusOffShelf: "已下架",
 	ProductStatusOnShelf:  "已上架",
 }
+
+// OrderStatus 定义订单状态的类型
+type OrderStatus int
+
+const (
+	OrderStatusUnpaid   OrderStatus = 0 // 待支付
+	OrderStatusPaid     OrderStatus = 1 // 已支付
+	OrderStatusClosed   OrderStatus = 2 // 已关闭
+	OrderStatusRefunded OrderStatus = 3 // 已退款
+)
+
+// OrderStatusMap 将订单状态码映射到中文描述
+var OrderStatusMap = map[OrderStatus]string{
+	OrderStatusUnpaid:   "待支付",
+	OrderStatusPaid:     "已支付",
+	OrderStatusClosed:   "已关闭",
+	OrderStatusRefunded: "已退款",
+}

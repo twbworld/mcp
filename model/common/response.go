@@ -91,17 +91,8 @@ func FailAuthWs(c chan *Response, message string) {
 	resultWs(c, enum.AuthErrorCode, enum.Msg(message), map[string]interface{}{})
 }
 
-// OrderResponse 模拟商城API的订单响应结构
-// `mcp_name` 和 `mcp_priority` 标签用于 MCP 响应中的内容优先级排序
-type OrderResponse struct {
-	Title           string  `json:"title" mcp_name:"订单名称" mcp_priority:"0.9"`
-	Desc            string  `json:"desc" mcp_name:"订单描述" mcp_priority:"0.5"`
-	OrderPrice      float64 `json:"order_price" mcp_name:"订单金额" mcp_priority:"0.8"`
-	ShippingAddress string  `json:"shipping_address" mcp_name:"配送地址" mcp_priority:"0.7"`
-	OrderStatus     string  `json:"order_status" mcp_name:"订单状态" mcp_priority:"1.0"`
-}
-
 // GoodsResponse 对商城响应转换后的标准结构
+// `mcp_name` 和 `mcp_priority` 标签用于 MCP 响应中的内容优先级排序
 type GoodsResponse struct {
 	ID         int64    `json:"id" mcp_name:"id" mcp_priority:"0.7"`
 	Name       string   `json:"title" mcp_name:"商品名称" mcp_priority:"1.0"`
@@ -144,6 +135,49 @@ type MallProductSpuDetailAPIResponse struct {
 		SalesCount         int64    `json:"salesCount"`
 		ProductTagNameList []string `json:"productTagNameList"`
 		Skus               []SkuAPI `json:"skus"`
+	} `json:"data"`
+	Msg string `json:"msg"`
+}
+
+// OrderResponse 对商城响应转换后的标准结构
+type OrderResponse struct {
+	OrderID         string  `json:"order_id" mcp_name:"支付订单编号" mcp_priority:"1.0"`
+	Status          string  `json:"status" mcp_name:"订单状态" mcp_priority:"0.95"`
+	Subject         string  `json:"subject" mcp_name:"商品标题" mcp_priority:"0.9"`
+	Price           float64 `json:"price" mcp_name:"支付金额" mcp_priority:"0.85"`
+	MerchantOrderID string  `json:"merchant_order_id" mcp_name:"商户订单号" mcp_priority:"0.8"`
+	ChannelCode     string  `json:"channel_code" mcp_name:"支付渠道" mcp_priority:"0.7"`
+	CreateTime      string  `json:"create_time" mcp_name:"创建时间" mcp_priority:"0.6"`
+	SuccessTime     string  `json:"success_time" mcp_name:"支付成功时间" mcp_priority:"0.5"`
+	RefundPrice     float64 `json:"refund_price" mcp_name:"退款金额" mcp_priority:"0.4"`
+	Body            string  `json:"body" mcp_name:"商品描述" mcp_priority:"0.3"`
+}
+
+// MallOrderGetAPIResponse 模拟商城API的订单详情原始响应结构
+type MallOrderGetAPIResponse struct {
+	Code int64 `json:"code"`
+	Data struct {
+		ID              int64   `json:"id"`
+		AppID           int64   `json:"appId"`
+		ChannelID       int64   `json:"channelId"`
+		ChannelCode     string  `json:"channelCode"`
+		MerchantOrderID string  `json:"merchantOrderId"`
+		Subject         string  `json:"subject"`
+		Body            string  `json:"body"`
+		NotifyURL       string  `json:"notifyUrl"`
+		Price           int64   `json:"price"` // 单位：分
+		ChannelFeeRate  float64 `json:"channelFeeRate"`
+		ChannelFeePrice int64   `json:"channelFeePrice"` // 单位：分
+		Status          int     `json:"status"`
+		UserIP          string  `json:"userIp"`
+		ExpireTime      string  `json:"expireTime"`
+		SuccessTime     string  `json:"successTime"`
+		ExtensionID     int64   `json:"extensionId"`
+		No              string  `json:"no"`
+		RefundPrice     int64   `json:"refundPrice"` // 单位：分
+		ChannelUserID   string  `json:"channelUserId"`
+		ChannelOrderNo  string  `json:"channelOrderNo"`
+		CreateTime      string  `json:"createTime"`
 	} `json:"data"`
 	Msg string `json:"msg"`
 }

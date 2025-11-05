@@ -116,12 +116,43 @@ func (c *client) doGetRequest(ctx context.Context, path string, queryParams map[
 }
 
 func (c *client) QueryOrder(ctx context.Context, orderID string) (*common.OrderResponse, error) {
-	var orderDetails common.OrderResponse
-	payload := map[string]string{"order_id": orderID}
-	if err := c.doRequest(ctx, "/api/v1/orders/query", payload, &orderDetails); err != nil {
+	var apiResponse common.MallOrderGetAPIResponse
+	queryParams := map[string]string{"id": orderID}
+	//后期需要补充user_id参数!!!!!!!!!!!!!!!!!!
+
+	// 调用商城订单详情API
+	if err := c.doGetRequest(ctx, "/app-api/pay/order/get", queryParams, &apiResponse); err != nil {
 		return nil, err
 	}
-	return &orderDetails, nil
+
+	if apiResponse.Code != 0 {
+		return nil, fmt.Errorf("商城API返回业务错误: %s", apiResponse.Msg)
+	}
+
+	if apiResponse.Data.ID == 0 {
+		return nil, redis.ErrNil
+	}
+
+	// 状态转译
+	statusText, ok := enum.OrderStatusMap[enum.OrderStatus(apiResponse.Data.Status)]
+	if !ok {
+		statusText = "未知状态"
+	}
+
+	orderDetails := &common.OrderResponse{
+		OrderID:         strconv.FormatInt(apiResponse.Data.ID, 10),
+		Status:          statusText,
+		Subject:         apiResponse.Data.Subject,
+		Price:           float64(apiResponse.Data.Price) / 100.0, // 分转换为元
+		MerchantOrderID: apiResponse.Data.MerchantOrderID,
+		ChannelCode:     apiResponse.Data.ChannelCode,
+		CreateTime:      apiResponse.Data.CreateTime,
+		SuccessTime:     apiResponse.Data.SuccessTime,
+		RefundPrice:     float64(apiResponse.Data.RefundPrice) / 100.0, // 分转换为元
+		Body:            apiResponse.Data.Body,
+	}
+
+	return orderDetails, nil
 }
 
 func (c *client) QueryGoods(ctx context.Context, goodID int64) (*common.GoodsResponse, error) {
