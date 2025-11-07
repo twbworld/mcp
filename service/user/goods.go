@@ -34,18 +34,23 @@ func NewGoodsService(mallClient mall.Client, redisClient redis.Service) GoodsSer
 }
 
 func (g *goodsService) QueryGoods(ctx context.Context, req *mcp.CallToolRequest, input common.QueryGoodsRequest) (*mcp.CallToolResult, any, error) {
-	if err := ValidateGoodsID(input.GoodsID); err != nil {
+	goodsID, err := CorrectGoodsIDFromStringOrNumber(input.GoodsID)
+	if err != nil {
 		return serviceCommon.BuildMcpErrorResponse(g.entityName, err)
 	}
-	goodsIDStr := strconv.FormatInt(input.GoodsID, 10)
+
+	if err := ValidateGoodsID(goodsID); err != nil {
+		return serviceCommon.BuildMcpErrorResponse(g.entityName, err)
+	}
+	goodsIDStr := strconv.FormatInt(goodsID, 10)
 	var goodDetails common.GoodsResponse
 	cacheKey := redis.KeyPrefixCacheGood + goodsIDStr
 
 	fetcher := func() (any, error) {
-		return g.mallClient.QueryGoods(ctx, input.GoodsID)
+		return g.mallClient.QueryGoods(ctx, goodsID)
 	}
 
-	err := serviceCommon.FetchWithCache(ctx, g.redisClient, &goodDetails, cacheKey, g.cacheTTL, fetcher)
+	err = serviceCommon.FetchWithCache(ctx, g.redisClient, &goodDetails, cacheKey, g.cacheTTL, fetcher)
 
 	if err != nil {
 		if err == redis.ErrNil {

@@ -104,16 +104,19 @@ func BuildAndStreamMcpSuccessResponse[T any](ctx context.Context, req *mcp.CallT
 	}
 
 	var traceID any
-	progressToken := req.Params.GetProgressToken()
+	var progressToken any
 
-	if req != nil && req.Params != nil && req.Params.Meta != nil {
-		traceID = req.Params.Meta["trace_id"]
+	if req != nil && req.Params != nil {
+		progressToken = req.Params.GetProgressToken()
+		if req.Params.Meta != nil {
+			traceID = req.Params.Meta["trace_id"]
+		}
 	}
 
 	contentParts, hasPriorityTags := buildContentFromStruct(details)
 
-	// 如果没有优先级标签或客户端不支持进度通知，则使用传统方式
-	if !hasPriorityTags || progressToken == nil {
+	// 如果没有优先级标签或客户端不支持进度通知(req/Session为nil也意味着不支持), 则使用传统方式
+	if !hasPriorityTags || progressToken == nil || req == nil || req.Session == nil {
 		return buildLegacyMcpSuccessResponse(req, entityName, entityID, details)
 	}
 

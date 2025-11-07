@@ -1,5 +1,7 @@
 package common
 
+import "encoding/json"
+
 // QueryOrderRequest 定义了查询订单工具的输入参数
 // `jsonschema` 标签用于 modelcontextprotocol/go-sdk ,为 Agent 提供参数描述
 type QueryOrderRequest struct {
@@ -8,5 +10,5 @@ type QueryOrderRequest struct {
 
 // QueryGoodsRequest 定义了查询商品工具的输入参数
 type QueryGoodsRequest struct {
-	GoodsID int64 `json:"goods_id" jsonschema:"唯一的商品ID"`
+	GoodsID json.Number `json:"goods_id" jsonschema:"唯一的商品ID"`
 }
