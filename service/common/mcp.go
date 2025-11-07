@@ -66,8 +66,8 @@ func FetchWithCache[T any](ctx context.Context, redisClient redis.Service, dest 
 	}
 	defer redisClient.Del(ctx, lockKey)
 
-	rawData, fetchErr := fetcher()
 	// 3. 获取到锁，执行回源函数
+	rawData, fetchErr := fetcher()
 
 	// 4. 处理回源结果并更新缓存
 	if fetchErr != nil {
@@ -96,43 +96,67 @@ func FetchWithCache[T any](ctx context.Context, redisClient redis.Service, dest 
 	return json.Unmarshal(data, dest)
 }
 
-// BuildMcpSuccessResponse 根据详情构建标准的MCP成功调用结果。
-func BuildMcpSuccessResponse[T any](ctx context.Context, req *mcp.CallToolRequest, entityName, entityID string, details T) (*mcp.CallToolResult, any, error) {
+// BuildAndStreamMcpSuccessResponse 根据详情构建并流式传输MCP成功调用结果。
+func BuildAndStreamMcpSuccessResponse[T any](ctx context.Context, req *mcp.CallToolRequest, entityName, entityID string, details T) (*mcp.CallToolResult, any, error) {
+	// 如果禁用了流式响应，则回退到旧的单次响应模式
+	if !global.Config.Mcp.Stream.Enabled {
+		return buildLegacyMcpSuccessResponse(req, entityName, entityID, details)
+	}
+
 	var traceID any
+	progressToken := req.Params.GetProgressToken()
+
 	if req != nil && req.Params != nil && req.Params.Meta != nil {
 		traceID = req.Params.Meta["trace_id"]
 	}
 
-	// 使用反射来构建具有优先级的 mcp.Content
 	contentParts, hasPriorityTags := buildContentFromStruct(details)
 
-	// 如果结构体中没有优先级标签，则回退到旧的、单一内容块的逻辑
-	if !hasPriorityTags {
+	// 如果没有优先级标签或客户端不支持进度通知，则使用传统方式
+	if !hasPriorityTags || progressToken == nil {
 		return buildLegacyMcpSuccessResponse(req, entityName, entityID, details)
 	}
 
-	// 为了向后兼容和为不解析分块内容的客户端提供完整视图，添加一个包含所有详情的低优先级JSON块。
-	if global.Config.Mcp.IncludeFullJsonFallback {
-		detailsJSON, err := json.MarshalIndent(details, "", "  ")
-		if err != nil {
-			global.Log.Errorf("序列化%s详情为JSON失败, 将回退到普通格式: %v", entityName, err)
-		} else {
-			fullJSONContent := &mcp.TextContent{
-				Text: fmt.Sprintf("%s %s 完整详情:\n```json\n%s\n```", entityName, entityID, string(detailsJSON)),
-				Annotations: &mcp.Annotations{
-					Priority: 0.1,
-				},
+	// 流式发送进度通知
+	go func() {
+		for i, part := range contentParts {
+			time.Sleep(time.Duration(global.Config.Mcp.Stream.DelayMs) * time.Millisecond)
+			progress := float64(i+1)
+			total := float64(len(contentParts))
+			textContent, ok := part.(*mcp.TextContent)
+			if !ok {
+				continue
 			}
-			contentParts = append(contentParts, fullJSONContent)
+
+			// 使用 req.Session.NotifyProgress 发送进度更新
+			// 注意：这里的上下文使用的是父级上下文，如果需要更精细的控制，可以创建新的上下文
+			if err := req.Session.NotifyProgress(ctx, &mcp.ProgressNotificationParams{
+				ProgressToken: progressToken,
+				Progress:      progress,
+				Total:         total,
+				Message:       textContent.Text,
+			}); err != nil {
+				global.Log.Warnf("发送MCP进度通知失败: %v", err)
+				// 在生产环境中，您可能需要更复杂的错误处理逻辑
+				return
+			}
 		}
+	}()
+
+	// 流式响应的最终结果可以是一个摘要或确认信息
+	finalContent := &mcp.TextContent{
+		Text: fmt.Sprintf("已开始流式传输 %s %s 的详细信息。", entityName, entityID),
+		Annotations: &mcp.Annotations{
+			Priority: 1.0, // 最终确认信息优先级最高
+		},
 	}
 
 	result := &mcp.CallToolResult{
 		Meta: mcp.Meta{
 			"trace_id": traceID,
 		},
-		StructuredContent: details,
-		Content:           contentParts,
+		StructuredContent: details, // 结构化数据仍然完整返回，供客户端UI使用
+		Content:           []mcp.Content{finalContent},
 	}
 
 	return result, nil, nil

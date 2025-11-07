@@ -19,7 +19,7 @@ func InitMCP() *mcp.Server {
 	mcp.AddTool(server,
 		&mcp.Tool{
 			// MCP 规范使用蛇形命名法
-			Name:        "query_good",
+			Name: "query_good",
 			// 将在 `tools/list` 中响应，帮助 LLM 理解功能。
 			Description: "根据商品ID查询单个商品的详细信息。",
 		},
@@ -29,7 +29,7 @@ func InitMCP() *mcp.Server {
 
 	mcp.AddTool(server,
 		&mcp.Tool{
-			Name: "query_order",
+			Name:        "query_order",
 			Description: "根据订单号查询单个订单的详细信息。",
 		},
 		QueryOrderTool,

@@ -54,5 +54,5 @@ func (o *orderService) QueryOrder(ctx context.Context, req *mcp.CallToolRequest,
 		return serviceCommon.BuildMcpErrorResponse(o.entityName, err)
 	}
 
-	return serviceCommon.BuildMcpSuccessResponse(ctx, req, o.entityName, input.OrderID, &orderDetails)
+	return serviceCommon.BuildAndStreamMcpSuccessResponse(ctx, req, o.entityName, input.OrderID, &orderDetails)
 }

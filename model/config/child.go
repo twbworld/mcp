@@ -25,5 +25,10 @@ type Mall struct {
 }
 
 type Mcp struct {
-	IncludeFullJsonFallback bool `json:"include_full_json_fallback" mapstructure:"include_full_json_fallback" yaml:"include_full_json_fallback"`
+	Stream                  Stream `json:"stream" mapstructure:"stream" yaml:"stream"`
+}
+
+type Stream struct {
+	Enabled bool  `json:"enabled" mapstructure:"enabled" yaml:"enabled"`
+	DelayMs int64 `json:"delay_ms" mapstructure:"delay_ms" yaml:"delay_ms"`
 }

@@ -23,21 +23,39 @@ func Start(ginServer *gin.Engine, mcpServer *mcp.Server) {
 	ginServer.LoadHTMLGlob(global.Config.StaticDir + "/*.html")
 	ginServer.StaticFS("/static", http.Dir(global.Config.StaticDir))
 
+	// 根据配置决定是否启用流式响应
+	streamableOptions := &mcp.StreamableHTTPOptions{}
+	if !global.Config.Mcp.Stream.Enabled {
+		streamableOptions.JSONResponse = true
+		global.Log.Info("MCP流式响应已禁用，将使用传统的JSON响应模式。")
+	} else {
+		global.Log.Info("MCP流式响应已启用。")
+	}
+
 	// 使用 NewStreamableHTTPHandler 创建一个标准的 http.Handler 来处理 MCP 请求。
-	// 配置 JSONResponse: true 以强制使用传统 HTTP 响应模式，而非流式 SSE。
 	handler := mcp.NewStreamableHTTPHandler(func(r *http.Request) *mcp.Server {
 		return mcpServer
-	}, &mcp.StreamableHTTPOptions{JSONResponse: true})
+	}, streamableOptions)
+
+	// 将 handler 包装成 gin.HandlerFunc
+	ginHandler := gin.WrapH(handler)
 
 	// 用于Agent的健康检查。
 	ginServer.GET("/", func(ctx *gin.Context) {
+		// 如果是MCP的SSE请求，则交由MCP处理器处理
+		if ctx.GetHeader("Accept") == "text/event-stream" {
+			ginHandler(ctx)
+			return
+		}
 		ctx.JSON(http.StatusOK, gin.H{
 			"message": fmt.Sprintf("Welcome to the %s MCP service!", global.Config.ProjectName),
 			"version": global.Version,
 		})
 	})
-	// 返回Mcp能力说明
-	ginServer.POST("/", gin.WrapH(handler))
+
+	// 完整支持 Streamable HTTP 规范，该规范要求在同一端点上处理 POST, GET, 和 DELETE
+	ginServer.POST("/", ginHandler)
+	ginServer.DELETE("/", ginHandler)
 
 	// 错误处理路由
 	errorRoutes := []string{"404.html", "40x.html", "50x.html"}

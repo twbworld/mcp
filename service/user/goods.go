@@ -54,5 +54,5 @@ func (g *goodsService) QueryGoods(ctx context.Context, req *mcp.CallToolRequest,
 		return serviceCommon.BuildMcpErrorResponse(g.entityName, err)
 	}
 
-	return serviceCommon.BuildMcpSuccessResponse(ctx, req, g.entityName, goodsIDStr, &goodDetails)
+	return serviceCommon.BuildAndStreamMcpSuccessResponse(ctx, req, g.entityName, goodsIDStr, &goodDetails)
 }

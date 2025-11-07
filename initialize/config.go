@@ -146,4 +146,7 @@ func handleConfig(c *config.Config) {
 	if c.Mall.Timeout == 0 {
 		c.Mall.Timeout = 10
 	}
+	if c.Mcp.Stream.DelayMs == 0 {
+		c.Mcp.Stream.DelayMs = 50
+	}
 }

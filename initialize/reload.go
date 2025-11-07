@@ -31,6 +31,11 @@ func (i *Initializer) HandleConfigChange(oldConfig, newConfig *config.Config) {
 		restartNeeded = append(restartNeeded, "log_path")
 	}
 
+	// 检查MCP流式配置的变更，此项变更需要重启服务才能生效
+	if !reflect.DeepEqual(oldConfig.Mcp.Stream, newConfig.Mcp.Stream) {
+		restartNeeded = append(restartNeeded, "mcp.stream")
+	}
+
 	// --- 2. 并发执行可安全热重载的任务 ---
 	eg, _ := errgroup.WithContext(context.Background())
 
