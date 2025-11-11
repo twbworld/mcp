@@ -149,4 +149,7 @@ func handleConfig(c *config.Config) {
 	if c.Mcp.Stream.DelayMs == 0 {
 		c.Mcp.Stream.DelayMs = 50
 	}
+	if c.Mcp.WebhookUrls == nil {
+		c.Mcp.WebhookUrls = []string{}
+	}
 }

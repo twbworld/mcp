@@ -1,7 +1,9 @@
 package initialize
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"os"
@@ -12,6 +14,7 @@ import (
 
 	"gitee.com/taoJie_1/mall-mcp/global"
 	"gitee.com/taoJie_1/mall-mcp/internal/mall"
+	modelCommon "gitee.com/taoJie_1/mall-mcp/model/common"
 	"gitee.com/taoJie_1/mall-mcp/router"
 	"gitee.com/taoJie_1/mall-mcp/service"
 	"gitee.com/taoJie_1/mall-mcp/service/admin"
@@ -21,6 +24,7 @@ import (
 	"gitee.com/taoJie_1/mall-mcp/utils"
 	"github.com/gin-gonic/gin"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"golang.org/x/sync/errgroup"
 )
 
 var server *http.Server
@@ -43,6 +47,8 @@ func (i *Initializer) Start(startTime time.Time) {
 	initGinServer(i.mcpServer)
 
 	go startServer()
+
+	go notifyAgents()
 
 	logStartupInfo(startTime)
 
@@ -133,4 +139,58 @@ func shutdownServer() {
 		global.Log.Panicln("服务关闭出错[oijojiud]", err)
 	}
 	global.Log.Infoln("服务退出成功")
+}
+
+// notifyAgents 向配置的 Webhook URL 发送通知，告知 MCP 能力已更新。
+func notifyAgents() {
+	// 给予一点延迟，确保服务完全就绪
+	time.Sleep(2 * time.Second)
+
+	urls := global.Config.Mcp.WebhookUrls
+	if len(urls) == 0 {
+		return
+	}
+
+	global.Log.Infof("准备通知 %d 个 Agent 刷新 MCP 能力...", len(urls))
+
+	jsonPayload, err := json.Marshal(modelCommon.NotifyResponse{
+		Name: global.Config.ProjectName,
+	})
+	if err != nil {
+		global.Log.Errorf("创建 webhook payload 失败: %v", err)
+		return
+	}
+
+	eg, ctx := errgroup.WithContext(context.Background())
+	client := &http.Client{Timeout: 10 * time.Second}
+
+	for _, url := range urls {
+		currentURL := url // 避免闭包陷阱
+		eg.Go(func() error {
+			req, err := http.NewRequestWithContext(ctx, "POST", currentURL, bytes.NewBuffer(jsonPayload))
+			if err != nil {
+				global.Log.Warnf("创建到 %s 的 webhook 请求失败: %v", currentURL, err)
+				return nil // 不中断其他请求
+			}
+			req.Header.Set("Content-Type", "application/json")
+
+			resp, err := client.Do(req)
+			if err != nil {
+				global.Log.Warnf("发送 webhook 到 %s 失败: %v", currentURL, err)
+				return nil // 不中断其他请求
+			}
+			defer resp.Body.Close()
+
+			if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+				global.Log.Infof("成功通知 Agent: %s", currentURL)
+			} else {
+				global.Log.Warnf("通知 Agent %s 返回非成功状态码: %d", currentURL, resp.StatusCode)
+			}
+			return nil
+		})
+	}
+
+	if err := eg.Wait(); err != nil {
+		global.Log.Errorf("等待 webhook 通知完成时出错: %v", err)
+	}
 }

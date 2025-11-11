@@ -91,6 +91,10 @@ func FailAuthWs(c chan *Response, message string) {
 	resultWs(c, enum.AuthErrorCode, enum.Msg(message), map[string]interface{}{})
 }
 
+type NotifyResponse struct {
+	Name string `json:"name"`
+}
+
 // GoodsResponse 对商城响应转换后的标准结构
 // `mcp_name` 和 `mcp_priority` 标签用于 MCP 响应中的内容优先级排序
 type GoodsResponse struct {

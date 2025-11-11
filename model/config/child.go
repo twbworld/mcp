@@ -25,7 +25,8 @@ type Mall struct {
 }
 
 type Mcp struct {
-	Stream                  Stream `json:"stream" mapstructure:"stream" yaml:"stream"`
+	Stream      Stream   `json:"stream" mapstructure:"stream" yaml:"stream"`
+	WebhookUrls []string `json:"webhook_urls" mapstructure:"webhook_urls" yaml:"webhook_urls"`
 }
 
 type Stream struct {

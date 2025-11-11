@@ -77,6 +77,14 @@ func (i *Initializer) HandleConfigChange(oldConfig, newConfig *config.Config) {
 		})
 	}
 
+	// 检查MCP配置或项目名称的变更，如果变化则通知Agent
+	if !reflect.DeepEqual(oldConfig.Mcp, newConfig.Mcp) || oldConfig.ProjectName != newConfig.ProjectName {
+		eg.Go(func() error {
+			notifyAgents()
+			return nil
+		})
+	}
+
 	// 数据库服务重载 (高风险操作，请谨慎使用)
 	if !reflect.DeepEqual(oldConfig.Database, newConfig.Database) {
 		// eg.Go(func() error {

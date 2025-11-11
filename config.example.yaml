@@ -1,5 +1,5 @@
 debug: false
-#本项目名称
+#本项目名称(修改此配置, 注意要同步修改Agent对mcp的配置名称, 避免webhook通知失效)
 project_name: mall-mcp
 #gin监听的地址
 gin_addr: ":80"
@@ -43,3 +43,6 @@ mcp:
     enabled: true
     # 每个数据块之间的推送延迟（毫秒），用于模拟真实流式效果，默认为 50ms。
     delay_ms: 50
+  # Agent Webhook URL列表, 用于在MCP能力变更时通知Agent刷新
+  webhook_urls:
+    - http://127.0.0.1:8080/api/v1/mcp/reload
