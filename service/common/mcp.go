@@ -171,10 +171,10 @@ func buildLegacyMcpSuccessResponse[T any](req *mcp.CallToolRequest, entityName, 
 	var contentText string
 	if err != nil {
 		// 如果JSON序列化失败，回退到使用 Go 的默认格式
-		contentText = fmt.Sprintf("%s %s 详情: %+v", entityName, entityID, details)
+		contentText = fmt.Sprintf("%+v", details)
 		global.Log.Errorf("序列化%s详情为JSON失败, 将回退到普通格式: %v; 数据:%s", entityName, err, contentText)
 	} else {
-		contentText = fmt.Sprintf("%s %s 详情:\n```json\n%s\n```", entityName, entityID, string(detailsJSON))
+		contentText = string(detailsJSON)
 	}
 
 	// 从请求的 Meta 中提取 trace_id 并传递到响应的 Meta 中

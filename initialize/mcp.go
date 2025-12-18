@@ -19,7 +19,7 @@ func InitMCP() *mcp.Server {
 	mcp.AddTool(server,
 		&mcp.Tool{
 			// MCP 规范使用蛇形命名法
-			Name: "query_good",
+			Name: "query_goods",
 			// 将在 `tools/list` 中响应，帮助 LLM 理解功能。
 			Description: "根据商品ID查询单个商品的详细信息。",
 		},
@@ -35,20 +35,31 @@ func InitMCP() *mcp.Server {
 		QueryOrderTool,
 	)
 
+	mcp.AddTool(server,
+		&mcp.Tool{
+			Name:        "query_user",
+			Description: "根据用户ID查询用户信息。",
+		},
+		QueryUserTool,
+	)
+
 	global.Log.Info("MCP 服务器已初始化并注册工具")
 	return server
 }
 
-// QueryGoodsTool 暴露给 MCP 的工具函数, 内部调用 GoodsService 执行业务。
 func QueryGoodsTool(ctx context.Context, req *mcp.CallToolRequest, input common.QueryGoodsRequest) (*mcp.CallToolResult, any, error) {
 	global.Log.Infof("MCP工具调用: %s, 参数: %+v", req.Params.Name, input)
 	return service.Service.UserServiceGroup.GoodsService.QueryGoods(ctx, req, input)
 }
 
-// QueryOrderTool 暴露给 MCP 的工具函数, 内部调用 OrderService 执行业务。
 func QueryOrderTool(ctx context.Context, req *mcp.CallToolRequest, input common.QueryOrderRequest) (*mcp.CallToolResult, any, error) {
 	global.Log.Infof("MCP工具调用: %s, 参数: %+v", req.Params.Name, input)
 	return service.Service.UserServiceGroup.OrderService.QueryOrder(ctx, req, input)
+}
+
+func QueryUserTool(ctx context.Context, req *mcp.CallToolRequest, input common.QueryUserRequest) (*mcp.CallToolResult, any, error) {
+	global.Log.Infof("MCP工具调用: %s, 参数: %+v", req.Params.Name, input)
+	return service.Service.UserServiceGroup.UserService.QueryUser(ctx, req, input)
 }
 
 /*

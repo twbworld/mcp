@@ -5,6 +5,8 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
+	"fmt"
 	"math"
 	"math/big"
 	"math/rand"
@@ -196,4 +198,17 @@ func CamelToSnake(s string) string {
 		output = append(output, unicode.ToLower(r))
 	}
 	return string(output)
+}
+
+// CorrectFromStringOrNumber 尝试将json.Number形式的ID转换为有效的int64
+func CorrectFromStringOrNumber(id json.Number) (int64, error) {
+	idint64, err := id.Int64()
+	if err != nil {
+		// 如果直接转Int64失败，尝试先转为字符串再解析
+		idint64, err = strconv.ParseInt(id.String(), 10, 64)
+		if err != nil {
+			return 0, fmt.Errorf("无效的商品ID格式: '%s'", id)
+		}
+	}
+	return idint64, nil
 }

@@ -9,6 +9,7 @@ import (
 func (i *Initializer) timerStart(taskManager *task.Manager) error {
 	i.cron = cron.New([]cron.Option{
 		cron.WithLocation(global.Tz),
+		cron.WithChain(cron.Recover(cron.DefaultLogger)),
 	}...)
 
 	if err := i.startCronJob(taskManager.CleanUpLogs, "0 3 * * *"); err != nil {
@@ -33,7 +34,7 @@ func (i *Initializer) timerStop() {
 func (i *Initializer) startCronJob(task func() error, schedule string) error {
 	_, err := i.cron.AddFunc(schedule, func() {
 		if err := task(); err != nil {
-			panic(err)
+			global.Log.Errorf("定时任务执行失败 [%s]: %v", schedule, err)
 		}
 	})
 	return err
