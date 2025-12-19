@@ -124,7 +124,7 @@ func BuildAndStreamMcpSuccessResponse[T any](ctx context.Context, req *mcp.CallT
 	go func() {
 		for i, part := range contentParts {
 			time.Sleep(time.Duration(global.Config.Mcp.Stream.DelayMs) * time.Millisecond)
-			progress := float64(i+1)
+			progress := float64(i + 1)
 			total := float64(len(contentParts))
 			textContent, ok := part.(*mcp.TextContent)
 			if !ok {
@@ -267,16 +267,23 @@ func buildContentFromStruct(data interface{}) ([]mcp.Content, bool) {
 
 // BuildMcpErrorResponse 构建一个对LLM友好的业务级错误响应
 func BuildMcpErrorResponse(entityName string, err error) (*mcp.CallToolResult, any, error) {
-	// 为最终用户和AI助手提供不同粒度的错误信息
+	errMsg := err.Error()
+	const maxErrLen = 200 // 限制错误信息长度，保留关键头部即可
+	if len(errMsg) > maxErrLen {
+		errMsg = errMsg[:maxErrLen] + "..."
+	}
+
+	// 面向用户的错误
 	userContent := &mcp.TextContent{
-		Text: fmt.Sprintf("抱歉，查询%s失败，系统遇到了一些问题，请稍后再试。", entityName),
+		Text: fmt.Sprintf("抱歉，查询%s暂时出现异常，请稍后重试。", entityName),
 		Annotations: &mcp.Annotations{
 			Audience: []mcp.Role{"user"},
 		},
 	}
 
+	// 面向模型的错误
 	assistantContent := &mcp.TextContent{
-		Text: fmt.Sprintf("查询%s的下游服务失败: %v。请检查下游服务健康状况或分析错误信息以决定下一步操作。", entityName, err),
+		Text: fmt.Sprintf("调用%s接口失败，底层错误: %s", entityName, errMsg),
 		Annotations: &mcp.Annotations{
 			Audience: []mcp.Role{"assistant"},
 		},
@@ -287,6 +294,5 @@ func BuildMcpErrorResponse(entityName string, err error) (*mcp.CallToolResult, a
 		Content: []mcp.Content{userContent, assistantContent},
 	}
 
-	// 错误已被封装到MCP响应中，因此第三个返回值为nil，防止go-sdk框架再次包装成协议错误
 	return result, nil, nil
 }

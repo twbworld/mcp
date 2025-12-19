@@ -43,15 +43,17 @@ func (g *goodsService) QueryGoods(ctx context.Context, req *mcp.CallToolRequest,
 	if err := ValidateGoodsID(goodsID); err != nil {
 		return serviceCommon.BuildMcpErrorResponse(g.entityName, err)
 	}
+
+	var goodsDetails common.GoodsResponse
 	goodsIDStr := strconv.FormatInt(goodsID, 10)
-	var goodDetails common.GoodsResponse
-	cacheKey := redis.KeyPrefixCacheGood + goodsIDStr
+	// 信息缓存
+	cacheKey := redis.KeyPrefixCacheGoods + goodsIDStr
 
 	fetcher := func() (any, error) {
 		return g.mallClient.QueryGoods(ctx, goodsID)
 	}
 
-	err = serviceCommon.FetchWithCache(ctx, g.redisClient, &goodDetails, cacheKey, g.cacheTTL, fetcher)
+	err = serviceCommon.FetchWithCache(ctx, g.redisClient, &goodsDetails, cacheKey, g.cacheTTL, fetcher)
 
 	if err != nil {
 		if err == redis.ErrNil {
@@ -60,5 +62,5 @@ func (g *goodsService) QueryGoods(ctx context.Context, req *mcp.CallToolRequest,
 		return serviceCommon.BuildMcpErrorResponse(g.entityName, err)
 	}
 
-	return serviceCommon.BuildAndStreamMcpSuccessResponse(ctx, req, g.entityName, goodsIDStr, &goodDetails)
+	return serviceCommon.BuildAndStreamMcpSuccessResponse(ctx, req, g.entityName, goodsIDStr, &goodsDetails)
 }

@@ -95,6 +95,13 @@ type NotifyResponse struct {
 	Name string `json:"name"`
 }
 
+// MallResponse 通用商城API响应结构
+type MallResponse[T any] struct {
+	Code int    `json:"code"`
+	Data T      `json:"data"`
+	Msg  string `json:"msg"`
+}
+
 // GoodsResponse 对商城响应转换后的标准结构
 // `mcp_name` 和 `mcp_priority` 标签用于 MCP 响应中的内容优先级排序
 type GoodsResponse struct {
@@ -110,78 +117,92 @@ type GoodsResponse struct {
 	Desc       string   `json:"desc" mcp_name:"商品描述" mcp_priority:"0.7"`
 }
 
-// SkuAPI 定义了商城原始响应中SKU的数据结构
-type SkuAPI struct {
-	ID         int64 `json:"id"`
-	Properties []struct {
-		PropertyID   int64  `json:"propertyId"`
-		PropertyName string `json:"propertyName"`
-		ValueID      int64  `json:"valueId"`
-		ValueName    string `json:"valueName"`
-	} `json:"properties"`
-	Price  int64  `json:"price"`
-	PicURL string `json:"picUrl"`
-	Stock  int64  `json:"stock"`
+// MallProductSpu 商品SPU详情结构 (对应商城API)
+type MallProductSpu struct {
+	ID                 int64     `json:"id"`
+	Name               string    `json:"name"`
+	Status             int       `json:"status"` // 1:上架 0:下架
+	Price              int       `json:"price"`  // 价格(分)
+	Stock              int64     `json:"stock"`
+	SalesCount         int64     `json:"salesCount"`
+	Introduction       string    `json:"introduction"` // 详情描述
+	Description        string    `json:"description"`
+	PicURL             string    `json:"picUrl"`
+	ProductTagNameList []string  `json:"productTagNameList"`
+	Skus               []MallSku `json:"skus"`
 }
 
-// MallProductSpuDetailAPIResponse 模拟商城API的商品详情原始响应结构
-type MallProductSpuDetailAPIResponse struct {
-	Code int64 `json:"code"`
-	Data struct {
-		ID                 int64    `json:"id"`
-		Name               string   `json:"name"`
-		Introduction       string   `json:"introduction"`
-		Description        string   `json:"description"`
-		PicURL             string   `json:"picUrl"`
-		Status             int64    `json:"status"` // 0-下架 1-上架
-		Price              int64    `json:"price"`  // 单位：分
-		Stock              int64    `json:"stock"`
-		SalesCount         int64    `json:"salesCount"`
-		ProductTagNameList []string `json:"productTagNameList"`
-		Skus               []SkuAPI `json:"skus"`
-	} `json:"data"`
-	Msg string `json:"msg"`
+type MallSku struct {
+	ID         int64         `json:"id"`
+	PicURL     string        `json:"picUrl"`
+	Price      int           `json:"price"`
+	Stock      int           `json:"stock"`
+	Properties []MallSkuProp `json:"properties"`
 }
 
-// OrderResponse 对商城响应转换后的标准结构
+type MallSkuProp struct {
+	PropertyName string `json:"propertyName"`
+	ValueName    string `json:"valueName"`
+}
+
+// MallOrder 订单详情结构 (对应商城API)
+type MallOrder struct {
+	ID                    int64           `json:"id"`
+	No                    string          `json:"no"`
+	Status                int             `json:"status"`
+	TotalPrice            int             `json:"totalPrice"`            // 总价(分)
+	PayPrice              int             `json:"payPrice"`              // 实付(分)
+	CreateTime            string          `json:"createTime"`            // 创建时间(时间戳或字符串)
+	ReceiverName          string          `json:"receiverName"`          // 收件人
+	ReceiverMobile        string          `json:"receiverMobile"`        // 收件手机
+	ReceiverDetailAddress string          `json:"receiverDetailAddress"` // 详细地址
+	Items                 []MallOrderItem `json:"items"`
+}
+
+type MallOrderItem struct {
+	SpuName  string `json:"spuName"`
+	PicUrl   string `json:"picUrl"`
+	Count    int    `json:"count"`
+	Price    int    `json:"price"` // 单价(分)
+	PayPrice int    `json:"payPrice"`
+}
+
+// OrderResponse 返回给Agent的订单详情
 type OrderResponse struct {
-	OrderID         string  `json:"order_id" mcp_name:"支付订单编号" mcp_priority:"1.0"`
-	Status          string  `json:"status" mcp_name:"订单状态" mcp_priority:"0.95"`
-	Subject         string  `json:"subject" mcp_name:"商品标题" mcp_priority:"0.9"`
-	Price           float64 `json:"price" mcp_name:"支付金额" mcp_priority:"0.85"`
-	MerchantOrderID string  `json:"merchant_order_id" mcp_name:"商户订单号" mcp_priority:"0.8"`
-	ChannelCode     string  `json:"channel_code" mcp_name:"支付渠道" mcp_priority:"0.7"`
-	CreateTime      string  `json:"create_time" mcp_name:"创建时间" mcp_priority:"0.6"`
-	SuccessTime     string  `json:"success_time" mcp_name:"支付成功时间" mcp_priority:"0.5"`
-	RefundPrice     float64 `json:"refund_price" mcp_name:"退款金额" mcp_priority:"0.4"`
-	Body            string  `json:"body" mcp_name:"商品描述" mcp_priority:"0.3"`
+	ID         string `json:"id" mcp_priority:"1.0" mcp_name:"订单ID"`
+	No         string `json:"no" mcp_priority:"0.9" mcp_name:"订单号"`
+	Status     string `json:"status" mcp_priority:"0.9" mcp_name:"状态"`
+	TotalPrice string `json:"total_price" mcp_priority:"0.8" mcp_name:"总金额"`
+	PayPrice   string `json:"pay_price" mcp_priority:"0.8" mcp_name:"实付金额"`
+	CreateTime string `json:"create_time" mcp_priority:"0.7" mcp_name:"下单时间"`
+	Receiver   string `json:"receiver" mcp_priority:"0.6" mcp_name:"收货人"`
+	Address    string `json:"address" mcp_priority:"0.6" mcp_name:"收货地址"`
+	ItemsDesc  string `json:"items_desc" mcp_priority:"0.5" mcp_name:"商品摘要"`
 }
 
-// MallOrderGetAPIResponse 模拟商城API的订单详情原始响应结构
-type MallOrderGetAPIResponse struct {
-	Code int64 `json:"code"`
-	Data struct {
-		ID              int64   `json:"id"`
-		AppID           int64   `json:"appId"`
-		ChannelID       int64   `json:"channelId"`
-		ChannelCode     string  `json:"channelCode"`
-		MerchantOrderID string  `json:"merchantOrderId"`
-		Subject         string  `json:"subject"`
-		Body            string  `json:"body"`
-		NotifyURL       string  `json:"notifyUrl"`
-		Price           int64   `json:"price"` // 单位：分
-		ChannelFeeRate  float64 `json:"channelFeeRate"`
-		ChannelFeePrice int64   `json:"channelFeePrice"` // 单位：分
-		Status          int     `json:"status"`
-		UserIP          string  `json:"userIp"`
-		ExpireTime      string  `json:"expireTime"`
-		SuccessTime     string  `json:"successTime"`
-		ExtensionID     int64   `json:"extensionId"`
-		No              string  `json:"no"`
-		RefundPrice     int64   `json:"refundPrice"` // 单位：分
-		ChannelUserID   string  `json:"channelUserId"`
-		ChannelOrderNo  string  `json:"channelOrderNo"`
-		CreateTime      string  `json:"createTime"`
-	} `json:"data"`
-	Msg string `json:"msg"`
+// MallUser 用户信息结构 (对应商城API)
+type MallUser struct {
+	ID       int64     `json:"id"`
+	Nickname string    `json:"nickname"`
+	Avatar   string    `json:"avatar"`
+	Mobile   string    `json:"mobile"`
+	Sex      int       `json:"sex"`
+	Point    int       `json:"point"`
+	Level    MallLevel `json:"level"`
+}
+
+type MallLevel struct {
+	ID    int64  `json:"id"`
+	Name  string `json:"name"`
+	Level int    `json:"level"`
+}
+
+// UserResponse 返回给Agent的用户详情
+type UserResponse struct {
+	ID       string `json:"id" mcp_priority:"1.0" mcp_name:"用户ID"`
+	Nickname string `json:"nickname" mcp_priority:"0.9" mcp_name:"昵称"`
+	Mobile   string `json:"mobile" mcp_priority:"0.8" mcp_name:"手机号"`
+	Level    string `json:"level" mcp_priority:"0.7" mcp_name:"会员等级"`
+	Point    int    `json:"point" mcp_priority:"0.6" mcp_name:"积分"`
+	Sex      string `json:"sex" mcp_priority:"0.5" mcp_name:"性别"`
 }

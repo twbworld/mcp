@@ -2,6 +2,7 @@ package user
 
 import (
 	"context"
+	"errors"
 	"strconv"
 
 	"gitee.com/taoJie_1/mall-mcp/internal/mall"
@@ -34,11 +35,32 @@ func NewUserService(mallClient mall.Client, redisClient redis.Service) UserServi
 }
 
 func (u *userService) QueryUser(ctx context.Context, req *mcp.CallToolRequest, input common.QueryUserRequest) (*mcp.CallToolResult, any, error) {
-	var UserDetails common.OrderResponse
 	userID, err := utils.CorrectFromStringOrNumber(input.UserID)
 	if err != nil {
 		return serviceCommon.BuildMcpErrorResponse(u.entityName, err)
 	}
+
+	if err := ValidateUserID(userID); err != nil {
+		return serviceCommon.BuildMcpErrorResponse(u.entityName, err)
+	}
+
+	var userDetails common.UserResponse
 	userIDStr := strconv.FormatInt(userID, 10)
-	return serviceCommon.BuildAndStreamMcpSuccessResponse(ctx, req, u.entityName, userIDStr, &UserDetails)
+	// 信息缓存
+	cacheKey := redis.KeyPrefixCacheUser + userIDStr
+
+	fetcher := func() (any, error) {
+		return u.mallClient.QueryUser(ctx, userID)
+	}
+
+	err = serviceCommon.FetchWithCache(ctx, u.redisClient, &userDetails, cacheKey, u.cacheTTL, fetcher)
+
+	if err != nil {
+		if err == redis.ErrNil {
+			return serviceCommon.BuildMcpErrorResponse(u.entityName, errors.New("用户不存在"))
+		}
+		return serviceCommon.BuildMcpErrorResponse(u.entityName, err)
+	}
+
+	return serviceCommon.BuildAndStreamMcpSuccessResponse(ctx, req, u.entityName, userIDStr, &userDetails)
 }

@@ -12,6 +12,13 @@ func ValidateGoodsID(goodsID int64) error {
 	}
 	return nil
 }
+// ValidateGoodsID 验证用户ID是否有效
+func ValidateUserID(userID int64) error {
+	if userID <= 0 {
+		return errors.New("无效的用户ID")
+	}
+	return nil
+}
 
 // ValidateOrderID 验证订单ID是否有效
 func ValidateOrderID(orderID string) error {

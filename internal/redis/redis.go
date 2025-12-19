@@ -12,13 +12,11 @@ const (
 	// 缓存空值的占位符, 防止缓存穿透
 	CachePlaceholder = "{}"
 	// 订单缓存键前缀
-	KeyPrefixCacheOrder = "mcp:cache:order:"
+	KeyPrefixCacheOrder = "mcp:cache:order:user:"
 	// 商品缓存键前缀
-	KeyPrefixCacheGood = "mcp:cache:good:"
-	// 订单查询锁前缀, 防止缓存击穿
-	KeyPrefixLockOrder = "mcp:lock:order:"
-	// 商品查询锁前缀, 防止缓存击穿
-	KeyPrefixLockGood = "mcp:lock:good:"
+	KeyPrefixCacheGoods = "mcp:cache:goods:"
+	// 用户缓存键前缀
+	KeyPrefixCacheUser = "mcp:cache:user:"
 )
 
 var ErrNil = redis.Nil
