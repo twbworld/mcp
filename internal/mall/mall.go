@@ -18,8 +18,8 @@ import (
 )
 
 type Client interface {
-	// QueryOrder 从商城API查询订单详情
-	QueryOrder(ctx context.Context, orderID string, userID int64) (*common.OrderResponse, error)
+	// QueryOrder 从商城API查询订单原始数据
+	QueryOrder(ctx context.Context, orderID string, userID int64) (*common.MallOrder, error)
 	// QueryGoods 从商城API查询商品详情
 	QueryGoods(ctx context.Context, goodID int64) (*common.GoodsResponse, error)
 	// QueryUser 从商城API查询用户详情
@@ -121,7 +121,8 @@ func (c *client) doGetRequest(ctx context.Context, path string, queryParams map[
 	return nil
 }
 
-func (c *client) QueryOrder(ctx context.Context, orderID string, userID int64) (*common.OrderResponse, error) {
+// QueryOrder 仅负责调用API并返回原始数据结构
+func (c *client) QueryOrder(ctx context.Context, orderID string, userID int64) (*common.MallOrder, error) {
 
 	var apiResponse common.MallResponse[common.MallOrder]
 	queryParams := map[string]string{"id": orderID, "user_id": strconv.FormatInt(userID, 10)}
@@ -139,43 +140,8 @@ func (c *client) QueryOrder(ctx context.Context, orderID string, userID int64) (
 		return nil, redis.ErrNil
 	}
 
-	// 状态转译
-	statusText, ok := enum.OrderStatusMap[enum.OrderStatus(apiResponse.Data.Status)]
-	if !ok {
-		statusText = fmt.Sprintf("未知状态(%d)", apiResponse.Data.Status)
-	}
-
-	// 格式化时间 (假设是毫秒时间戳)
-	createTimeStr := apiResponse.Data.CreateTime
-	if apiResponse.Data.CreateTime != "" {
-		// 尝试解析，如果是时间戳字符串
-		if t, err := strconv.ParseInt(apiResponse.Data.CreateTime, 10, 64); err == nil {
-			createTimeStr = time.Unix(t/1000, 0).Format("2006-01-02 15:04:05")
-		}
-	}
-
-	// 构建商品摘要
-	var itemsDescBuilder strings.Builder
-	for i, item := range apiResponse.Data.Items {
-		if i > 0 {
-			itemsDescBuilder.WriteString("; ")
-		}
-		itemsDescBuilder.WriteString(fmt.Sprintf("%s x%d", item.SpuName, item.Count))
-	}
-
-	orderDetails := &common.OrderResponse{
-		ID:         strconv.FormatInt(apiResponse.Data.ID, 10),
-		No:         apiResponse.Data.No,
-		Status:     statusText,
-		TotalPrice: fmt.Sprintf("%.2f元", float64(apiResponse.Data.TotalPrice)/100.0),
-		PayPrice:   fmt.Sprintf("%.2f元", float64(apiResponse.Data.PayPrice)/100.0),
-		CreateTime: createTimeStr,
-		Receiver:   apiResponse.Data.ReceiverName,
-		Address:    fmt.Sprintf("%s (%s)", apiResponse.Data.ReceiverDetailAddress, apiResponse.Data.ReceiverMobile),
-		ItemsDesc:  itemsDescBuilder.String(),
-	}
-
-	return orderDetails, nil
+	// 直接返回原始数据，不进行格式化
+	return &apiResponse.Data, nil
 }
 
 func (c *client) QueryGoods(ctx context.Context, goodsID int64) (*common.GoodsResponse, error) {

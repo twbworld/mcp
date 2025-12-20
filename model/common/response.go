@@ -150,34 +150,51 @@ type MallOrder struct {
 	ID                    int64           `json:"id"`
 	No                    string          `json:"no"`
 	Status                int             `json:"status"`
-	TotalPrice            int             `json:"totalPrice"`            // 总价(分)
-	PayPrice              int             `json:"payPrice"`              // 实付(分)
-	CreateTime            string          `json:"createTime"`            // 创建时间(时间戳或字符串)
-	ReceiverName          string          `json:"receiverName"`          // 收件人
-	ReceiverMobile        string          `json:"receiverMobile"`        // 收件手机
+	Type                  int             `json:"type"`            // 订单类型
+	Terminal              int             `json:"terminal"`        // 订单来源
+	PayChannelCode        string          `json:"payChannelCode"`  // 支付渠道
+	PayTime               string          `json:"payTime"`         // 支付时间
+	DeliveryType          int             `json:"deliveryType"`    // 配送方式
+	AfterSaleStatus       int             `json:"afterSaleStatus"` // 售后状态
+	TotalPrice            int             `json:"totalPrice"`      // 总价(分)
+	PayPrice              int             `json:"payPrice"`        // 实付(分)
+	CreateTime            string          `json:"createTime"`      // 创建时间(时间戳或字符串)
+	ReceiverName          string          `json:"receiverName"`    // 收件人
+	ReceiverMobile        string          `json:"receiverMobile"`  // 收件手机
+	ReceiverAreaName      string          `json:"receiverAreaName"`
 	ReceiverDetailAddress string          `json:"receiverDetailAddress"` // 详细地址
 	Items                 []MallOrderItem `json:"items"`
+	User                  MallUser        `json:"user"` // 买家信息
 }
 
 type MallOrderItem struct {
-	SpuName  string `json:"spuName"`
-	PicUrl   string `json:"picUrl"`
-	Count    int    `json:"count"`
-	Price    int    `json:"price"` // 单价(分)
-	PayPrice int    `json:"payPrice"`
+	SpuName    string        `json:"spuName"`
+	PicUrl     string        `json:"picUrl"`
+	Count      int           `json:"count"`
+	Price      int           `json:"price"` // 单价(分)
+	PayPrice   int           `json:"payPrice"`
+	Properties []MallSkuProp `json:"properties"` // SKU属性
 }
 
 // OrderResponse 返回给Agent的订单详情
 type OrderResponse struct {
-	ID         string `json:"id" mcp_priority:"1.0" mcp_name:"订单ID"`
-	No         string `json:"no" mcp_priority:"0.9" mcp_name:"订单号"`
-	Status     string `json:"status" mcp_priority:"0.9" mcp_name:"状态"`
-	TotalPrice string `json:"total_price" mcp_priority:"0.8" mcp_name:"总金额"`
-	PayPrice   string `json:"pay_price" mcp_priority:"0.8" mcp_name:"实付金额"`
-	CreateTime string `json:"create_time" mcp_priority:"0.7" mcp_name:"下单时间"`
-	Receiver   string `json:"receiver" mcp_priority:"0.6" mcp_name:"收货人"`
-	Address    string `json:"address" mcp_priority:"0.6" mcp_name:"收货地址"`
-	ItemsDesc  string `json:"items_desc" mcp_priority:"0.5" mcp_name:"商品摘要"`
+	ID           string `json:"id" mcp_priority:"1.0" mcp_name:"订单ID"`
+	No           string `json:"no" mcp_priority:"1.0" mcp_name:"订单号"`
+	Status       string `json:"status" mcp_priority:"0.95" mcp_name:"订单状态"`
+	AfterStatus  string `json:"after_status" mcp_priority:"0.95" mcp_name:"售后状态"`
+	PayPrice     string `json:"pay_price" mcp_priority:"0.9" mcp_name:"实付金额"`
+	TotalPrice   string `json:"total_price" mcp_priority:"0.8" mcp_name:"商品总额"`
+	ItemsDesc    string `json:"items_desc" mcp_priority:"0.85" mcp_name:"商品明细"`
+	Receiver     string `json:"receiver" mcp_priority:"0.7" mcp_name:"收货人姓名"`
+	Mobile       string `json:"mobile" mcp_priority:"0.7" mcp_name:"收货人电话"`
+	Address      string `json:"address" mcp_priority:"0.7" mcp_name:"收货地址"`
+	BuyerName    string `json:"buyer_name" mcp_priority:"0.6" mcp_name:"买家昵称"`
+	CreateTime   string `json:"create_time" mcp_priority:"0.6" mcp_name:"下单时间"`
+	PayTime      string `json:"pay_time" mcp_priority:"0.5" mcp_name:"支付时间"`
+	PayMethod    string `json:"pay_method" mcp_priority:"0.5" mcp_name:"支付方式"`
+	DeliveryType string `json:"delivery_type" mcp_priority:"0.5" mcp_name:"配送方式"`
+	Source       string `json:"source" mcp_priority:"0.4" mcp_name:"订单来源"`
+	Type         string `json:"type" mcp_priority:"0.4" mcp_name:"订单类型"`
 }
 
 // MallUser 用户信息结构 (对应商城API)
