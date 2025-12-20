@@ -102,6 +102,13 @@ type MallResponse[T any] struct {
 	Msg  string `json:"msg"`
 }
 
+// MallPage 通用商城API分页结构 (新增)
+// 用于接收商城API的原始分页数据
+type MallPage[T any] struct {
+	List  []T   `json:"list"`
+	Total int64 `json:"total"`
+}
+
 // GoodsResponse 对商城响应转换后的标准结构
 // `mcp_name` 和 `mcp_priority` 标签用于 MCP 响应中的内容优先级排序
 type GoodsResponse struct {
@@ -195,6 +202,12 @@ type OrderResponse struct {
 	DeliveryType string `json:"delivery_type" mcp_priority:"0.5" mcp_name:"配送方式"`
 	Source       string `json:"source" mcp_priority:"0.4" mcp_name:"订单来源"`
 	Type         string `json:"type" mcp_priority:"0.4" mcp_name:"订单类型"`
+}
+
+// OrderListResponse 返回给Agent的订单列表
+type OrderListResponse struct {
+	Total int64           `json:"total" mcp_priority:"1.0" mcp_name:"总记录数"`
+	List  []OrderResponse `json:"list" mcp_priority:"0.9" mcp_name:"订单列表"`
 }
 
 // MallUser 用户信息结构 (对应商城API)

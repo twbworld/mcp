@@ -1,7 +1,6 @@
 package mall
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -17,9 +16,21 @@ import (
 	"gitee.com/taoJie_1/mall-mcp/model/enum"
 )
 
+// OrderListQueryParams 定义查询订单列表的参数结构
+type OrderListQueryParams struct {
+	PageNo   int
+	PageSize int
+	UserID   int64
+	Status   string
+	Mobile   string
+	OrderNo  string
+}
+
 type Client interface {
 	// QueryOrder 从商城API查询订单原始数据
-	QueryOrder(ctx context.Context, orderID string, userID int64) (*common.MallOrder, error)
+	QueryOrder(ctx context.Context, orderID, userID int64) (*common.MallOrder, error)
+	// QueryOrderList 从商城API查询订单列表
+	QueryOrderList(ctx context.Context, query OrderListQueryParams) (*common.MallPage[common.MallOrder], error)
 	// QueryGoods 从商城API查询商品详情
 	QueryGoods(ctx context.Context, goodID int64) (*common.GoodsResponse, error)
 	// QueryUser 从商城API查询用户详情
@@ -47,40 +58,6 @@ func NewClient(cfg config.Mall) (Client, error) {
 		url:  strings.TrimRight(cfg.Url, "/"),
 		auth: cfg.Auth,
 	}, nil
-}
-
-// doRequest 是一个通用的POST请求执行函数
-func (c *client) doRequest(ctx context.Context, path string, payload, responsePtr interface{}) error {
-	reqBody, err := json.Marshal(payload)
-	if err != nil {
-		return fmt.Errorf("创建请求体失败: %w", err)
-	}
-
-	mallURL := fmt.Sprintf("%s%s", c.url, path)
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, mallURL, bytes.NewBuffer(reqBody))
-	if err != nil {
-		return fmt.Errorf("创建HTTP请求失败: %w", err)
-	}
-	httpReq.Header.Set("Content-Type", "application/json")
-	if c.auth != "" {
-		httpReq.Header.Set("Authorization", "Bearer "+c.auth)
-	}
-
-	resp, err := c.httpClient.Do(httpReq)
-	if err != nil {
-		return fmt.Errorf("调用商城API失败: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		bodyBytes, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("商城API返回错误状态: %d, 响应: %s", resp.StatusCode, string(bodyBytes))
-	}
-
-	if err := json.NewDecoder(resp.Body).Decode(responsePtr); err != nil {
-		return fmt.Errorf("解析商城API响应失败: %w", err)
-	}
-	return nil
 }
 
 // doGetRequest 是一个通用的GET请求执行函数，带查询参数
@@ -122,13 +99,12 @@ func (c *client) doGetRequest(ctx context.Context, path string, queryParams map[
 }
 
 // QueryOrder 仅负责调用API并返回原始数据结构
-func (c *client) QueryOrder(ctx context.Context, orderID string, userID int64) (*common.MallOrder, error) {
-
+func (c *client) QueryOrder(ctx context.Context, orderID, userID int64) (*common.MallOrder, error) {
 	var apiResponse common.MallResponse[common.MallOrder]
-	queryParams := map[string]string{"id": orderID, "user_id": strconv.FormatInt(userID, 10)}
+	params := map[string]string{"id": strconv.FormatInt(orderID, 10), "userId": strconv.FormatInt(userID, 10)}
 
 	// 调用商城订单详情API
-	if err := c.doGetRequest(ctx, "/app-api/trade/order/get-detail", queryParams, &apiResponse); err != nil {
+	if err := c.doGetRequest(ctx, "/app-api/trade/order/get-detail", params, &apiResponse); err != nil {
 		return nil, err
 	}
 
@@ -141,6 +117,40 @@ func (c *client) QueryOrder(ctx context.Context, orderID string, userID int64) (
 	}
 
 	// 直接返回原始数据，不进行格式化
+	return &apiResponse.Data, nil
+}
+
+// QueryOrderList 调用商城管理后台API查询订单列表
+func (c *client) QueryOrderList(ctx context.Context, query OrderListQueryParams) (*common.MallPage[common.MallOrder], error) {
+	var apiResponse common.MallResponse[common.MallPage[common.MallOrder]]
+
+	// 构造内部请求参数map
+	params := make(map[string]string, 6)
+	params["pageNo"] = strconv.Itoa(query.PageNo)
+	params["pageSize"] = strconv.Itoa(query.PageSize)
+
+	if query.UserID > 0 {
+		params["userId"] = strconv.FormatInt(query.UserID, 10)
+	}
+	if query.Status != "" {
+		params["status"] = query.Status
+	}
+	if query.Mobile != "" {
+		params["userMobile"] = query.Mobile
+	}
+	if query.OrderNo != "" {
+		params["no"] = query.OrderNo
+	}
+
+	// 调用管理后台交易订单分页接口
+	if err := c.doGetRequest(ctx, "/admin-api/trade/order/page", params, &apiResponse); err != nil {
+		return nil, err
+	}
+
+	if apiResponse.Code != 0 {
+		return nil, fmt.Errorf("[业务错误]%s", apiResponse.Msg)
+	}
+
 	return &apiResponse.Data, nil
 }
 
@@ -200,7 +210,7 @@ func (c *client) QueryGoods(ctx context.Context, goodsID int64) (*common.GoodsRe
 
 func (c *client) QueryUser(ctx context.Context, userID int64) (*common.UserResponse, error) {
 	var apiResponse common.MallResponse[common.MallUser]
-	queryParams := map[string]string{"user_id": strconv.FormatInt(userID, 10)}
+	queryParams := map[string]string{"userId": strconv.FormatInt(userID, 10)}
 
 	// 调用商城用户详情API
 	if err := c.doGetRequest(ctx, "/app-api/member/user/get", queryParams, &apiResponse); err != nil {

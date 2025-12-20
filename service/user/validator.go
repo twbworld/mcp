@@ -2,7 +2,6 @@ package user
 
 import (
 	"errors"
-	"strings"
 )
 
 // ValidateGoodsID 验证商品ID是否有效
@@ -21,8 +20,8 @@ func ValidateUserID(userID int64) error {
 }
 
 // ValidateOrderID 验证订单ID是否有效
-func ValidateOrderID(orderID string) error {
-	if strings.TrimSpace(orderID) == "" {
+func ValidateOrderID(orderID int64) error {
+	if orderID <= 0 {
 		return errors.New("无效的订单ID")
 	}
 	return nil

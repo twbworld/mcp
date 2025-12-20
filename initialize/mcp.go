@@ -24,7 +24,10 @@ func InitMCP() *mcp.Server {
 			Description: "根据商品ID查询单个商品的详细信息。",
 		},
 		// modelcontextprotocol/go-sdk 会根据函数的输入输出结构和 `jsonschema` 标签, 生成能力说明
-		QueryGoodsTool,
+		func(ctx context.Context, req *mcp.CallToolRequest, input common.QueryGoodsRequest) (*mcp.CallToolResult, any, error) {
+			global.Log.Infof("MCP工具调用: %s, 参数: %+v", req.Params.Name, input)
+			return service.Service.UserServiceGroup.GoodsService.QueryGoods(ctx, req, input)
+		},
 	)
 
 	mcp.AddTool(server,
@@ -32,7 +35,21 @@ func InitMCP() *mcp.Server {
 			Name:        "query_order",
 			Description: "根据订单号查询单个订单的详细信息。",
 		},
-		QueryOrderTool,
+		func(ctx context.Context, req *mcp.CallToolRequest, input common.QueryOrderRequest) (*mcp.CallToolResult, any, error) {
+			global.Log.Infof("MCP工具调用: %s, 参数: %+v", req.Params.Name, input)
+			return service.Service.UserServiceGroup.OrderService.QueryOrder(ctx, req, input)
+		},
+	)
+
+	mcp.AddTool(server,
+		&mcp.Tool{
+			Name:        "query_order_list",
+			Description: "查询订单列表，支持分页和按状态、用户手机号等条件筛选。",
+		},
+		func(ctx context.Context, req *mcp.CallToolRequest, input common.QueryOrderListRequest) (*mcp.CallToolResult, any, error) {
+			global.Log.Infof("MCP工具调用: %s, 参数: %+v", req.Params.Name, input)
+			return service.Service.UserServiceGroup.OrderService.QueryOrderList(ctx, req, input)
+		},
 	)
 
 	mcp.AddTool(server,
@@ -40,26 +57,14 @@ func InitMCP() *mcp.Server {
 			Name:        "query_user",
 			Description: "根据用户ID查询用户信息。",
 		},
-		QueryUserTool,
+		func(ctx context.Context, req *mcp.CallToolRequest, input common.QueryUserRequest) (*mcp.CallToolResult, any, error) {
+			global.Log.Infof("MCP工具调用: %s, 参数: %+v", req.Params.Name, input)
+			return service.Service.UserServiceGroup.UserService.QueryUser(ctx, req, input)
+		},
 	)
 
 	global.Log.Info("MCP 服务器已初始化并注册工具")
 	return server
-}
-
-func QueryGoodsTool(ctx context.Context, req *mcp.CallToolRequest, input common.QueryGoodsRequest) (*mcp.CallToolResult, any, error) {
-	global.Log.Infof("MCP工具调用: %s, 参数: %+v", req.Params.Name, input)
-	return service.Service.UserServiceGroup.GoodsService.QueryGoods(ctx, req, input)
-}
-
-func QueryOrderTool(ctx context.Context, req *mcp.CallToolRequest, input common.QueryOrderRequest) (*mcp.CallToolResult, any, error) {
-	global.Log.Infof("MCP工具调用: %s, 参数: %+v", req.Params.Name, input)
-	return service.Service.UserServiceGroup.OrderService.QueryOrder(ctx, req, input)
-}
-
-func QueryUserTool(ctx context.Context, req *mcp.CallToolRequest, input common.QueryUserRequest) (*mcp.CallToolResult, any, error) {
-	global.Log.Infof("MCP工具调用: %s, 参数: %+v", req.Params.Name, input)
-	return service.Service.UserServiceGroup.UserService.QueryUser(ctx, req, input)
 }
 
 /*

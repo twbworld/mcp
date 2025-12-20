@@ -13,6 +13,8 @@ const (
 	CachePlaceholder = "{}"
 	// 订单缓存键前缀
 	KeyPrefixCacheOrder = "mcp:cache:order:user:"
+	// 订单列表缓存键前缀
+	KeyPrefixCacheOrderList = "mcp:cache:order:list:"
 	// 商品缓存键前缀
 	KeyPrefixCacheGoods = "mcp:cache:goods:"
 	// 用户缓存键前缀
